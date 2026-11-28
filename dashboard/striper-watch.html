@@ -1,0 +1,706 @@
+<title>NJ Striper Watch</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=Barlow:wght@400;500;600&display=swap">
+<style>
+/* Layout: a tide-chart strip of four regions north to south, then a dense cam grid a thumb can scan. */
+:root{
+  --bg:#eef3f5; --panel:#ffffff; --ink:#0f2a3d; --muted:#557085; --line:#c9d6de;
+  --accent:#0b6e8f; --accent-ink:#ffffff; --alert:#d9480f; --alert-bg:#fff1e8;
+  --good:#1f7a4d; --good-bg:#e3f4ea; --warn:#8a6100; --warn-bg:#fbf0cf; --off:#7b8a94; --off-bg:#e6ebee; --star:#c98a00;
+  --display:"Barlow Condensed","Arial Narrow",Arial,sans-serif; --body:"Barlow",system-ui,-apple-system,"Segoe UI",sans-serif;
+}
+@media (prefers-color-scheme: dark){ :root:not([data-theme="light"]){
+  --bg:#081823; --panel:#0f2533; --ink:#e4eef3; --muted:#8fa9b8; --line:#23404f;
+  --accent:#4bb8d6; --accent-ink:#06202b; --alert:#ff8a4c; --alert-bg:#3a1c0c;
+  --good:#5fd39a; --good-bg:#103324; --warn:#f0c659; --warn-bg:#3a2f0c; --off:#8a9aa4; --off-bg:#1a2f3b; --star:#f2bd3d; color-scheme:dark } }
+:root[data-theme="dark"]{
+  --bg:#081823; --panel:#0f2533; --ink:#e4eef3; --muted:#8fa9b8; --line:#23404f;
+  --accent:#4bb8d6; --accent-ink:#06202b; --alert:#ff8a4c; --alert-bg:#3a1c0c;
+  --good:#5fd39a; --good-bg:#103324; --warn:#f0c659; --warn-bg:#3a2f0c; --off:#8a9aa4; --off-bg:#1a2f3b; --star:#f2bd3d; color-scheme:dark }
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--ink);font-family:var(--body);font-size:15px;line-height:1.45;font-variant-numeric:tabular-nums}
+.wrap{max-width:1180px;margin:0 auto;padding-block:18px 48px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));display:flex;flex-direction:column;gap:22px}
+h1,h2,h3{font-family:var(--display);margin:0;text-wrap:balance;letter-spacing:.01em}
+h1{font-size:34px;font-weight:700;line-height:1}
+h2{font-size:23px;font-weight:600}
+h3{font-size:19px;font-weight:600;line-height:1.15}
+.lab{font-size:11px;letter-spacing:.09em;text-transform:uppercase;color:var(--muted);font-weight:600}
+a{color:var(--accent)}
+a:focus-visible,button:focus-visible,select:focus-visible,input:focus-visible,summary:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+header{display:flex;flex-wrap:wrap;gap:6px 16px;align-items:baseline;justify-content:space-between}
+header p{margin:0;color:var(--muted)}
+.banner{background:var(--alert-bg);border:1px solid var(--alert);border-radius:8px;padding:10px 12px;display:flex;flex-direction:column;gap:4px}
+.banner strong{color:var(--alert);font-family:var(--display);font-size:19px}
+.regions{display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(255px,1fr))}
+.reg{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:12px;display:flex;flex-direction:column;gap:9px;min-width:0}
+.reg-top{display:flex;justify-content:space-between;align-items:baseline;gap:8px}
+.kv{display:grid;grid-template-columns:1fr 1fr;gap:6px 10px}
+.kv div{min-width:0}
+.kv b{display:block;font-family:var(--display);font-size:20px;font-weight:600;line-height:1.1}
+.tides{display:flex;flex-wrap:wrap;gap:4px 10px;font-size:13px}
+.tides span.now{font-weight:600}
+.wins{display:flex;flex-direction:column;gap:4px;font-size:13px}
+.win{border-left:3px solid var(--line);padding-left:7px}
+.win.hot{border-color:var(--good)}
+.chip{display:inline-block;font-size:11.5px;font-weight:600;padding:2px 7px;border-radius:99px;background:var(--off-bg);color:var(--off);white-space:nowrap}
+.chip.good{background:var(--good-bg);color:var(--good)} .chip.warn{background:var(--warn-bg);color:var(--warn)} .chip.alert{background:var(--alert-bg);color:var(--alert)}
+.chip.water{background:transparent;border:1px solid var(--line);color:var(--muted)}
+.bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.seg{display:flex;flex-wrap:wrap;gap:6px}
+.seg button,.btn{font:inherit;font-weight:600;font-size:13.5px;padding:7px 11px;border-radius:99px;border:1px solid var(--line);background:var(--panel);color:var(--ink);cursor:pointer;min-height:36px}
+.seg button[aria-pressed="true"]{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
+.grid{display:grid;gap:10px;grid-template-columns:repeat(auto-fill,minmax(250px,1fr))}
+.cam{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:11px 12px;display:flex;flex-direction:column;gap:7px;min-width:0}
+.cam.flag{border-color:var(--alert);box-shadow:inset 4px 0 0 var(--alert)}
+.cam-top{display:flex;justify-content:space-between;gap:8px;align-items:flex-start}
+.cam-top .town{color:var(--muted);font-size:13px}
+.star{font-size:22px;line-height:1;background:none;border:0;cursor:pointer;color:var(--off);padding:2px 4px;min-width:36px;min-height:36px}
+.star[aria-pressed="true"]{color:var(--star)}
+.row{display:flex;flex-wrap:wrap;gap:5px;align-items:center}
+.cam .sm{font-size:13px;color:var(--muted)}
+.cam .go{margin-top:auto;display:flex;justify-content:space-between;align-items:center;gap:8px}
+.cam .go a{font-weight:600;text-decoration:none;background:var(--accent);color:var(--accent-ink);padding:8px 12px;border-radius:6px}
+.cam .go small{color:var(--muted);font-size:12px}
+.still{position:relative;display:block;border-radius:6px;overflow:hidden;aspect-ratio:16/9;background:var(--off-bg)}
+.still img{width:100%;height:100%;object-fit:cover;display:block}
+.still span{position:absolute;left:6px;bottom:6px;font-size:11.5px;font-weight:600;padding:2px 6px;border-radius:4px;background:rgba(8,24,35,.72);color:#fff}
+.grp{display:flex;flex-direction:column;gap:10px}
+.grp h2 span{color:var(--muted);font-family:var(--body);font-size:13px;font-weight:500;margin-left:6px}
+.rep{display:flex;flex-direction:column;gap:10px;max-width:72ch}
+.rep article{border-top:1px solid var(--line);padding-top:9px}
+.rep article p{margin:3px 0 0}
+.rep .row{margin-top:6px}
+button.chip{font:inherit;font-size:12px;cursor:pointer}
+[data-fold],[hidden]{display:none!important}
+.foldb{padding:3px 10px;min-height:30px;font-size:12.5px}
+.aiswrap{display:grid;grid-template-columns:minmax(0,420px) minmax(0,1fr);gap:14px;align-items:start;margin-top:10px}
+@media(max-width:640px){.aiswrap{grid-template-columns:1fr}}
+#aisMap svg{width:100%;max-width:420px;height:auto;display:block;touch-action:none;cursor:grab;user-select:none;-webkit-user-select:none;background:var(--panel);border:1px solid var(--line);border-radius:10px}
+#aisMap text{fill:var(--muted);pointer-events:none}
+#aisMap .boat{cursor:pointer}
+#aisCtl{margin:0 0 6px;gap:6px;align-items:center;flex-wrap:wrap}
+#aisCtl .btn{padding:5px 10px;min-height:32px}
+#aisInfo{margin-top:8px}
+#aisList{display:flex;flex-direction:column;gap:6px;margin-top:8px;font-size:13.5px}
+#aisList div{border-top:1px solid var(--line);padding-top:5px}
+#aisDet summary{cursor:pointer;font-weight:600;font-size:14px}
+.clu{border:1px solid var(--line);border-left:4px solid var(--warn);border-radius:8px;padding:8px 10px;background:var(--panel)}
+.clu.hot{border-left-color:var(--alert);background:var(--alert-bg)}
+details{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:10px 12px;max-width:80ch}
+summary{cursor:pointer;font-weight:600}
+details ul{margin:8px 0 0;padding-left:20px} details li{margin:4px 0}
+.thr{display:flex;align-items:center;gap:6px;font-size:13.5px;color:var(--muted)}
+select{font:inherit;padding:5px 6px;border-radius:6px;border:1px solid var(--line);background:var(--panel);color:var(--ink)}
+.scan{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:12px}
+.scan select{font:inherit;font-size:14px;padding:6px 8px;border-radius:6px;border:1px solid var(--line);background:var(--bg);color:var(--ink);min-height:36px}
+.scan .btn.on{background:var(--alert);border-color:var(--alert);color:#fff}
+.scan .btn.off{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
+.scan .btn{min-height:44px;padding:9px 18px;font-size:15px}
+.nt label{display:flex;align-items:center;gap:5px;font-size:14px;min-height:36px}.nt input[type=checkbox]{width:18px;height:18px}.nt input[type=email],.nt input[type=tel]{font:inherit;font-size:14px;padding:6px 8px;border-radius:6px;border:1px solid var(--line);background:var(--bg);color:var(--ink);min-height:36px;width:170px;max-width:100%}
+.scan p{margin:0;font-size:13.5px;color:var(--muted)}
+.scan p.st{color:var(--ink)}
+.foot{color:var(--muted);font-size:13px;max-width:80ch}
+</style>
+
+<div class="wrap">
+  <header>
+    <div><h1>NJ Striper Watch</h1><p>Shore cams, tides and wind from Sandy Hook to Cape May</p></div>
+    <p id="clock" class="lab"></p>
+  </header>
+
+  <div id="banner" class="banner" hidden></div>
+  <div class="bar" style="justify-content:flex-end"><button id="foldAll" class="btn" type="button">Collapse all</button></div>
+
+  <section class="grp scan" aria-label="Bird scanning">
+    <h2>Bird scanning <span id="scState"></span></h2>
+    <div class="bar">
+      <button type="button" class="btn off" id="scBtn">Start scanning</button>
+      <label class="thr" for="scInt">Every <select id="scInt"><option value="1">1 min</option><option value="5">5 min</option><option value="10">10 min</option><option value="15">15 min</option><option value="20">20 min</option><option value="30">30 min</option><option value="45">45 min</option><option value="60">1 hour</option></select></label>
+      <label class="thr" for="scDur">Stop after <select id="scDur"><option value="30">30 min</option><option value="60">1 hour</option><option value="120">2 hours</option><option value="180">3 hours</option><option value="240">4 hours</option><option value="360">6 hours</option><option value="sunset">Sunset</option></select></label>
+      <label class="thr" for="scModel">Model <select id="scModel"><option value="claude-opus-5-5">Opus</option><option value="claude-sonnet-5-5">Sonnet</option><option value="claude-haiku-5-5">Haiku</option><option value="claude-fable-5-2">Fable</option></select></label>
+    </div>
+    <div class="bar"><div class="seg" id="scZone" role="group" aria-label="Which cams to scan"></div></div>
+    <div class="bar nt"><span class="lab">Notify by</span>
+      <label><input type="checkbox" id="ntPush" checked> Push</label>
+      <label><input type="checkbox" id="ntEmail"> Email</label>
+      <input type="email" id="ntEmailTo" placeholder="you@example.com" aria-label="Email address for scan reports" autocomplete="email">
+      <label><input type="checkbox" id="ntText"> Text</label>
+      <input type="tel" id="ntNum" placeholder="10 digit mobile" aria-label="Mobile number for texts" inputmode="numeric">
+      <select id="ntCar" aria-label="Mobile carrier"><option value="vtext.com">Verizon</option><option value="tmomail.net">T-Mobile</option><option value="txt.att.net">AT&amp;T</option><option value="msg.fi.google.com">Google Fi</option><option value="email.uscc.net">US Cellular</option></select>
+    </div>
+    <p class="st" id="scLine">Sign in to Claude to control scanning.</p>
+    <p id="scNote">Each scan opens every cam's live video and studies several full-size frames, which takes about 6 minutes, so the 1 and 5 minute settings run back to back, roughly every 7 minutes. Cams that are offline are retried on every scan. Emails are sent from your own Outlook mailbox. Texts go through your carrier's email-to-text address, which carriers deliver unreliably and AT&amp;T has largely shut down, so treat push as the dependable one.</p>
+  </section>
+
+  <section class="grp" aria-label="Scan log">
+    <h2>Scan log</h2>
+    <p class="foot">Every scan report, newest first. Friends can follow the same log on the <a href="https://eddiemo0915.github.io/Striper-watch/" target="_blank" rel="noopener">public live wall</a>.</p>
+    <ol id="scanLog" style="list-style:none;margin:0;padding:0;max-height:420px;overflow:auto"></ol>
+  </section>
+  <section class="grp" aria-label="Conditions by region">
+    <h2>Conditions <span id="obsAge"></span></h2>
+    <div id="regions" class="regions"></div>
+  </section>
+
+  <section class="grp" aria-label="Boat tracking">
+    <h2>Boat tracking <span id="aisAt">party, charter and fishing boats</span></h2>
+    <div id="aisSum" class="foot"></div>
+    <div id="aisClu" class="rep"></div>
+    <div class="aiswrap"><div><div class="bar" id="aisCtl"><button class="btn" type="button" id="aisIn" aria-label="Zoom in">+</button><button class="btn" type="button" id="aisOut" aria-label="Zoom out">−</button><button class="btn" type="button" id="aisAll">All</button><button class="btn" type="button" id="aisN">North</button><button class="btn" type="button" id="aisC">Central</button><button class="btn" type="button" id="aisS">South</button><span class="lab">Drag to move, pinch to zoom, tap a boat</span></div><div id="aisMap"></div><div id="aisInfo" class="clu" hidden></div></div>
+      <details id="aisDet"><summary>All tracked boats</summary><div id="aisList"></div></details></div>
+  </section>
+
+  <section class="grp" aria-label="Cameras">
+    <h2>Cams <span id="count"></span> <button id="camTog" class="btn" type="button" aria-expanded="true" aria-controls="camBody" style="margin-left:8px">Hide cams</button></h2>
+    <div id="camBody">
+    <p class="foot"><a href="https://eddiemo0915.github.io/Striper-watch/" target="_blank" rel="noopener"><b>Open the live wall</b></a>: every cam's picture on one page, refreshing by itself, tap one to play it live in place.</p>
+    <div class="bar">
+      <span class="lab">State</span>
+      <div class="seg" id="fState" role="group" aria-label="Filter by state"></div>
+    </div>
+    <div class="bar">
+      <div class="seg" id="fRegion" role="group" aria-label="Filter by region"></div>
+    </div>
+    <div class="bar" style="align-items:center">
+      <span class="lab">Find more cams</span>
+      <div class="seg" id="searchState" role="group" aria-label="State to search for more cams"></div>
+      <button id="searchBtn" class="btn" type="button">Search for more cams</button>
+      <span id="searchMsg" class="sm" style="color:var(--muted)"></span>
+    </div>
+    <div class="bar">
+      <span class="lab">Sort</span>
+      <div class="seg" id="fSort" role="group" aria-label="Sort cams"></div>
+    </div>
+    <div class="bar">
+      <div class="seg" id="fWater" role="group" aria-label="Filter by water type"></div>
+      <label class="thr" for="thr">Alert at bird score
+        <select id="thr"><option>4</option><option>5</option><option selected>6</option><option>7</option><option>8</option></select>
+      </label>
+    </div>
+    <div id="cams" class="grp"></div>
+    </div>
+  </section>
+
+  <section class="grp" aria-label="Social reports">
+    <h2>Social reports <span>fresh posts, newest first</span></h2>
+    <div id="social" class="rep"></div>
+    <p id="socSrc" class="foot"></p>
+  </section>
+
+  <section class="grp" aria-label="Fishing reports">
+    <h2>Striper reports <span>newest first</span></h2>
+    <div id="reports" class="rep"></div>
+  </section>
+
+  <section class="grp" aria-label="How this page works">
+    <h2>How this page works</h2>
+    <details open>
+      <summary>Watching the cams</summary>
+      <ul>
+        <li>Each tile opens the cam's own live page in a new tab. This page cannot play other sites' video inside itself. Cams that can be scanned show their latest still instead.</li>
+        <li>Status reflects a check on Nov 28, 2026. "Not checked" means the cam is listed by its provider but its stream was not confirmed that day.</li>
+        <li>Stars are saved on this device only.</li>
+      </ul>
+    </details>
+    <details>
+      <summary>Bird activity scores</summary>
+      <ul>
+        <li>A score from 0 to 10 appears on a tile once a scan has looked at a frame from that cam. Most cams can be scanned, from their public snapshot picture, their YouTube live thumbnail or a browser grab of their player. Cams that are down are retried on every scan, and any cam that was not scanned says why on its tile.</li>
+        <li>A scan sees one still frame per cam. Tight flocks of diving birds show up; a few scattered birds far off usually don't.</li>
+        <li>Scans run outside this page. Start and stop them in the Bird scanning box at the top, where you also pick how often, when to stop, which model reads the pictures, and whether to skip cams south of Island Beach State Park. Each scan sends a phone notification and posts its scores here. After you press Start, the first scan arrives within about 5 minutes. The banner at the top lights up when a recent score reaches your alert level.</li>
+        <li>Scores show only when you are signed in to Claude. Someone opening a shared link without signing in sees cams, tides and reports.</li>
+      </ul>
+    </details>
+    <details>
+      <summary>Tides, wind and sun</summary>
+      <ul>
+        <li>Tides are NOAA predictions for Sandy Hook, Manasquan Inlet, Barnegat Inlet (inside), Atlantic City and Cape May, loaded through Dec 7, 2026. Barnegat and Cape May are inside stations, so oceanfront turns come a little earlier than shown.</li>
+        <li>Wind, water and air temperature are NOAA station readings, refreshed when the scan runs. Sunrise and sunset are calculated for each region.</li>
+        <li>Windows mark the hour either side of sunrise and sunset, and call out when the tide is moving. A west wind is offshore on the ocean beaches here.</li>
+      </ul>
+    </details>
+    <details>
+      <summary>Adding a cam</summary>
+      <ul>
+        <li>Ask Claude in the Fishing Cams project to add it, with the link, town and whether it faces ocean, inlet or bay. It becomes one new line in the cam list and the page is republished at the same address.</li>
+      </ul>
+    </details>
+  </section>
+  <p class="foot">Cams belong to their operators: Coastal Camera Network (NJ Beach Cams and The Surfers View), AtTheShore, Wildwoods.tv, Asbury Park Boardwalk, SurfChex, the City of Cape May, Ocean City Live, hotels, marinas and towns in DE, MD and VA, the Havre de Grace Decoy Museum, the Chesapeake Bay Maritime Museum, Herrington Harbour, and WebCOOS/MARACOOS (Virginia Beach). Tide and weather data from NOAA. Boat positions: Open Waters AIS (openwaters.io), aisstream.io and AISHub contributors (aishub.net).</p>
+</div>
+
+<script>
+(function(){
+const TZ='America/New_York';
+const NB='https://njbeachcams.com/';
+// id, name, town, region, water, url, status(l=live seen Nov 28, o=offline, u=not checked), tide station, source
+const CAMS=[
+['highlands',"Sandy Hook Bay from Highlands","Highlands",'Monmouth','bay','https://www.youtube.com/watch?v=xIxvTSVeHGk','l','sh',"YouTube \u00b7 Above the Hook"],
+['seabright','Sea Bright','Sea Bright','Monmouth','ocean',NB+'central-new-jersey/sea-bright-nj-webcam/','l','sh','NJ Beach Cams'],
+['donovans','Donovans Reef','Sea Bright','Monmouth','ocean',NB+'central-new-jersey/donovans-reef-webcam-sea-bright/','l','sh','NJ Beach Cams'],
+['navesink','Navesink River','Red Bank area','Monmouth','bay',NB+'central-new-jersey/navesink-river-webcam/','l','sh','NJ Beach Cams'],
+['monbeach','Monmouth Beach','Monmouth Beach','Monmouth','ocean',NB+'northern-new-jersey/monmouth-beach-webcam/','l','sh','NJ Beach Cams'],
+['longbranch','Long Branch','Long Branch','Monmouth','ocean',NB+'northern-new-jersey/long-branch-webcam/','l','sh','NJ Beach Cams'],
+['deal','Deal','Deal','Monmouth','ocean',NB+'northern-new-jersey/deal-live-cam/','u','sh','NJ Beach Cams'],
+['asbury','Asbury Park beach','Asbury Park','Monmouth','ocean',NB+'central-new-jersey/asbury-park-webcam/','l','mq','NJ Beach Cams'],
+['asburybw','Asbury Park surf cam','Asbury Park','Monmouth','ocean','https://apboardwalk.com/weather-surf-reports','u','mq','AP Boardwalk'],
+['sharkriver','Shark River Inlet','Belmar','Monmouth','inlet',NB+'central-new-jersey/shark-river-webcam/','l','mq','NJ Beach Cams'],
+['belmarplaya','Belmar surf (Playa Bowls)','Belmar','Monmouth','ocean',NB+'central-new-jersey/playa-bowls-belmar-beach-cam/','l','mq','NJ Beach Cams'],
+['belmar','Belmar beach','Belmar','Monmouth','ocean',NB+'central-new-jersey/belmar-webcam/','l','mq','NJ Beach Cams'],
+['springlake','Spring Lake','Spring Lake','Monmouth','ocean',NB+'central-new-jersey/spring-lake-webcam/','l','mq','NJ Beach Cams'],
+['seagirt','Sea Girt','Sea Girt','Monmouth','ocean',NB+'central-new-jersey/sea-girt-webcam/','l','mq','NJ Beach Cams'],
+['seagirt2','Sea Girt south','Sea Girt','Monmouth','ocean',NB+'central-new-jersey/sea-girt-nj-webcam/','l','mq','NJ Beach Cams'],
+['squaninlet','Manasquan Inlet','Manasquan','Monmouth','inlet',NB+'central-new-jersey/manasquan-inlet-cam/','l','mq','NJ Beach Cams'],
+['squanbeach','Manasquan beach','Manasquan','Monmouth','ocean','https://surfchex.com/cams/manasquan-web-cam','u','mq','SurfChex'],
+['ptpleasant','Point Pleasant Beach','Point Pleasant Beach','Ocean','ocean',NB+'central-new-jersey/point-pleasant-beach-webcam/','u','mq','NJ Beach Cams'],
+['ptcanal','Point Pleasant Canal','Point Pleasant','Ocean','bay',NB+'central-new-jersey/point-pleasant-canal-webcam/','l','mq','NJ Beach Cams'],
+['bayhead','Bay Head','Bay Head','Ocean','ocean',NB+'central-new-jersey/bay-head-surf-cam/','l','mq','NJ Beach Cams'],
+['dover','Dover Beaches','Toms River','Ocean','ocean',NB+'central-new-jersey/dover-beaches-live-cam/','l','mq','NJ Beach Cams'],
+['lavallette','Lavallette','Lavallette','Ocean','ocean',NB+'central-new-jersey/lavallette-webcam/','l','mq','NJ Beach Cams'],
+['lavsurf','Lavallette surf cam','Lavallette','Ocean','ocean',NB+'central-new-jersey/lavallette-surf-cam/','l','mq','NJ Beach Cams'],
+['seasidehtsn',"Seaside Heights north beach","Seaside Heights",'Ocean','ocean','https://www.youtube.com/watch?v=lx03qtyVcmo','l','mq',"YouTube \u00b7 Hotel Charlee"],
+['ortley','Ortley Beach','Ortley Beach','Ocean','ocean',NB+'central-new-jersey/ortley-beach-webcam/','u','mq','NJ Beach Cams'],
+['seasidehts','Seaside Heights','Seaside Heights','Ocean','ocean',NB+'central-new-jersey/seaside-heights-webcam/','l','mq','NJ Beach Cams'],
+['seasidehts2','Seaside Heights (Casino Pier side)','Seaside Heights','Ocean','ocean',NB+'central-new-jersey/seaside-heights-nj-cam/','l','mq','NJ Beach Cams'],
+['seasidepk','Seaside Park','Seaside Park','Ocean','ocean',NB+'central-new-jersey/seaside-park-live-cam/','l','mq','NJ Beach Cams'],
+['seasidepk2','Seaside Park south','Seaside Park','Ocean','ocean',NB+'central-new-jersey/seaside-park-webcam/','l','mq','NJ Beach Cams'],
+['ibsp',"Island Beach State Park, Area 1","Island Beach State Park",'Ocean','ocean','https://friendsofibsp.org/live-cams/oba1-beach-cam/','u','bg',"Friends of Island Beach SP"],
+['barnegat','Barnegat Inlet','Barnegat Light','Ocean','inlet',NB+'central-new-jersey/barnegat-nj-webcam','o','bg','NJ Beach Cams'],
+['harveycedars','Harvey Cedars','Long Beach Island','Ocean','ocean',NB+'central-new-jersey/harvey-cedars-webcam/','l','ac','NJ Beach Cams'],
+['surfcity','Surf City','Long Beach Island','Ocean','ocean',NB+'central-new-jersey/surf-city-webcam/','l','ac','NJ Beach Cams'],
+['shipbottom','Ship Bottom','Long Beach Island','Ocean','ocean',NB+'central-new-jersey/ship-bottom-surf-cam/','l','ac','NJ Beach Cams'],
+['holgate','Holgate back bay','Long Beach Island','Ocean','bay',NB+'central-new-jersey/holgate-beach-webcam/','l','ac','NJ Beach Cams'],
+['brigantine','Brigantine','Brigantine','Atlantic','ocean',NB+'southern-new-jersey/brigantine-live-cam/','u','ac','NJ Beach Cams'],
+['brig12',"Brigantine 12th Street North","Brigantine",'Atlantic','ocean','https://brigantinebeach.org/public-camera-access','o','ac',"City of Brigantine"],
+['acinlet','Absecon Inlet','Atlantic City','Atlantic','inlet','https://attheshore.com/camera/absecon-lighthouse-looking-northeast-towards-absecon-inlet','o','ac','AtTheShore'],
+['ac','Atlantic City beach','Atlantic City','Atlantic','ocean',NB+'southern-new-jersey/atlantic-city-webcam/','l','ac','NJ Beach Cams'],
+['acsc',"Atlantic City beach, South Carolina Ave",'Atlantic City','Atlantic','ocean','https://attheshore.com/camera/atlantic-city-south-carolina-beach-east','l','ac','AtTheShore'],
+['acbw','Atlantic City boardwalk','Atlantic City','Atlantic','ocean',NB+'southern-new-jersey/atlantic-city-boardwalk-webcam/','l','ac','NJ Beach Cams'],
+['ventnor','Ventnor pier','Ventnor','Atlantic','ocean',NB+'southern-new-jersey/ventnor-live-cam/','l','ac','NJ Beach Cams'],
+['ventnorpn',"Ventnor pier looking north","Ventnor",'Atlantic','ocean','https://www.youtube.com/watch?v=JxChU-jkCTs','l','ac',"YouTube \u00b7 SeeThisView"],
+['ventnorpe',"Ventnor pier looking east","Ventnor",'Atlantic','ocean','https://www.youtube.com/watch?v=zLSZavMYD2c','l','ac',"YouTube \u00b7 SeeThisView"],
+['ventnorps',"Ventnor pier looking south","Ventnor",'Atlantic','ocean','https://www.youtube.com/watch?v=ToGmxXzn1hA','l','ac',"YouTube \u00b7 SeeThisView"],
+['margate','Margate','Margate','Atlantic','ocean',NB+'southern-new-jersey/margate-webcam/','u','ac','NJ Beach Cams'],
+['margate96n',"Margate beachfront north (9600 Atlantic)","Margate",'Atlantic','ocean','https://www.youtube.com/watch?v=JgSnNRp2cIo','l','ac',"YouTube \u00b7 You Need LED"],
+['margate96e',"Margate ocean view (9600 Atlantic)","Margate",'Atlantic','ocean','https://www.youtube.com/watch?v=VuM5l3WV7rw','l','ac',"YouTube \u00b7 You Need LED"],
+['margate96s',"Margate beachfront south to Great Egg Inlet","Margate",'Atlantic','ocean','https://www.youtube.com/watch?v=8be_ykDhH3Q','l','ac',"YouTube \u00b7 You Need LED"],
+['margate96bay',"Margate back bay (9600 Atlantic)","Margate",'Atlantic','bay','https://www.youtube.com/watch?v=DfCO6DPcBa0','l','ac',"YouTube \u00b7 You Need LED"],
+['margatepier','Margate fishing pier','Margate','Atlantic','ocean','https://attheshore.com/camera/margate-fishing-pier-beach-and-surf-north','l','ac','AtTheShore'],
+['longport','Longport gazebo','Longport','Atlantic','inlet','https://attheshore.com/','l','ac','AtTheShore'],
+['greategg','Great Egg Harbor Bay','Somers Point','Atlantic','bay',NB+'southern-new-jersey/great-egg-harbor-live-webcam/','l','ac','NJ Beach Cams'],
+['ocnj','Ocean City beach','Ocean City','Cape May','ocean',NB+'southern-new-jersey/ocean-city-beach-cam/','l','ac','NJ Beach Cams'],
+['ocfpn',"Ocean City fishing pier, north (PTZ)","Ocean City",'Cape May','ocean','https://www.youtube.com/watch?v=9S4VUEFfo_g','l','ac',"YouTube \u00b7 SeeThisView"],
+['ocfpc',"Ocean City fishing pier toward Castaway Cove","Ocean City",'Cape May','ocean','https://www.youtube.com/watch?v=9pQGS6t0G0c','l','ac',"YouTube \u00b7 SeeThisView"],
+['ocfp',"Ocean City fishing pier (14th St)","Ocean City",'Cape May','ocean','https://www.youtube.com/watch?v=EZkrTj5WfSE','l','ac',"YouTube \u00b7 SeeThisView"],
+['ocfps',"Ocean City fishing pier, south to 15th St","Ocean City",'Cape May','ocean','https://www.youtube.com/watch?v=IzB63bzWPFg','l','ac',"YouTube \u00b7 SeeThisView"],
+['oc30',"Ocean City 30th Street beach","Ocean City",'Cape May','ocean','https://www.youtube.com/watch?v=4eLCgmZ0qB4','l','ac',"YouTube \u00b7 SeeThisView"],
+['oc56',"Ocean City 56th Street beach",'Ocean City','Cape May','ocean','https://attheshore.com/camera/56th-street-beach-looking-east','l','ac','AtTheShore'],
+['ocbay',"Ocean City bayside (Glenwood Dr PTZ)","Ocean City",'Cape May','bay','https://www.youtube.com/watch?v=l8uXV8vx_js','l','ac',"YouTube \u00b7 SeeThisView"],
+['strath',"Strathmere inland waterway",'Strathmere','Cape May','bay','https://attheshore.com/camera/strathmere-inland-waterway','l','ac','AtTheShore'],
+['ocnj11','Ocean City 11th Street','Ocean City','Cape May','ocean',NB+'southern-new-jersey/ocean-city-live-cam-11th-st/','l','ac','NJ Beach Cams'],
+['seaisle','Sea Isle City','Sea Isle City','Cape May','ocean',NB+'southern-new-jersey/sea-isle-city-webcam/','l','ac','NJ Beach Cams'],
+['seaislesp',"Sea Isle City from Spinnaker","Sea Isle City",'Cape May','ocean','https://www.youtube.com/watch?v=BY_Lar5zLr8','l','ac',"YouTube \u00b7 SeeThisView"],
+['avalon','Avalon','Avalon','Cape May','ocean',NB+'southern-new-jersey/avalon-webcam/','l','ac','NJ Beach Cams'],
+['avalonyt',"Avalon beach cam","Avalon",'Cape May','ocean','https://www.youtube.com/watch?v=VgKaUBlni7Y','l','ac',"YouTube \u00b7 AvalonNJBeachCam"],
+['avalonpier','Avalon fishing pier','Avalon','Cape May','ocean','https://attheshore.com/camera/avalon-fishing-pier-ptz-east','o','ac','AtTheShore'],
+['stoneharbor','Stone Harbor beach','Stone Harbor','Cape May','ocean','https://wildwoods.tv/','u','cm','Wildwoods.tv'],
+['nwwbay','North Wildwood back bay','North Wildwood','Cape May','bay','https://wildwoods.tv/','u','cm','Wildwoods.tv'],
+['wildwood','Wildwood beach','Wildwood','Cape May','ocean',NB+'southern-new-jersey/wildwood-cam/','l','cm','NJ Beach Cams'],
+['wwcrest','Wildwood Crest','Wildwood Crest','Cape May','ocean',NB+'southern-new-jersey/wildwood-nj-webcam/','l','cm','NJ Beach Cams'],
+['wwcrestsc',"Wildwood Crest surf cam","Wildwood Crest",'Cape May','ocean','https://www.surfchex.com/cams/wildwood-crest-nj/','u','cm',"SurfChex"],
+['capemay','Cape May beach (Decatur St)','Cape May','Cape May','ocean',NB+'southern-new-jersey/cape-may-webcam/','l','cm','NJ Beach Cams'],
+['cmconv','Cape May beach (Convention Hall)','Cape May','Cape May','ocean','https://www.capemayfirstandonly.com/webcams','u','cm','City of Cape May'],
+['cmcove','Cape May Cove','Cape May','Cape May','ocean',NB+'southern-new-jersey/cape-may-cam-the-cove/','l','cm','NJ Beach Cams'],
+['cmharbor','Cape May Harbor','Cape May','Cape May','inlet',NB+'southern-new-jersey/live-cam-cape-may-nj/','l','cm','NJ Beach Cams'],
+['higbee',"Higbee Beach dock, Delaware Bay",'Cape May','Cape May','bay','https://attheshore.com/camera/higbee-beach-pano-cam-looking-east','l','cm','AtTheShore'],
+['cmferry',"Cape May ferry terminal, Delaware Bay","North Cape May",'Cape May','bay','https://www.cmlf.com/check-traffic-live-webcam-feeds','l','cm',"Cape May-Lewes Ferry"],
+['de_rehoboth','Rehoboth Beach','Rehoboth Beach DE','Delaware','ocean','https://thesurfersview.com/live-cams/delaware/rehoboth-beach-cam-and-surf-report/','l','lw','The Surfers View'],
+['de_dewey','Dewey Beach','Dewey Beach DE','Delaware','ocean','https://thesurfersview.com/live-cams/delaware/dewey-beach-cam-and-surf-report/','l','lw','The Surfers View'],
+['de_bethany','Bethany Beach','Bethany Beach DE','Delaware','ocean','https://thesurfersview.com/live-cams/delaware/bethany-beach-cam-surf-report/','l','lw','The Surfers View'],
+['md_ocsurf','Ocean City surf cam','Ocean City MD','Ocean City MD','ocean','https://oceancitylive.com/ocean-city-webcams/ocean-city-surf-cam/','l','oc','Ocean City Live'],
+['md_bw','Ocean City boardwalk (1st St)','Ocean City MD','Ocean City MD','ocean','https://oceancitylive.com/ocean-city-webcams/beach-boardwalk-fun-cam/','l','oc','Ocean City Live'],
+['md_plim','Ocean City boardwalk (Plim Plaza)','Ocean City MD','Ocean City MD','ocean','https://oceancitylive.com/ocean-city-webcams/plim-plaza-boardwalk/','l','oc','Ocean City Live'],
+['md_sunrise','Ocean City north beach (Carousel)','Ocean City MD','Ocean City MD','ocean','https://oceancitylive.com/ocean-city-webcams/ocean-city-sunrise-beach-cam/','l','oc','Ocean City Live'],
+['md_wedge','Ocean City inlet jetty (the Wedge)','Ocean City MD','Ocean City MD','inlet','https://oceancitylive.com/ocean-city-webcams/the-wedge-ocean-city/','l','oc','Ocean City Live'],
+['md_assateague','Assateague inlet (from the Wedge)','Ocean City MD','Ocean City MD','inlet','https://oceancitylive.com/ocean-city-webcams/assateague-island-cam/','l','oc','Ocean City Live'],
+['md_inlet','West OC harbor (Atlantic Tackle)','Ocean City MD','Ocean City MD','bay','https://oceancitylive.com/ocean-city-webcams/ocean-city-inlet-cam/','l','oc','Ocean City Live'],
+['md_baylizard','Ocean City bay (Rt 50, de Lazy Lizard)','Ocean City MD','Ocean City MD','bay','https://oceancitylive.com/ocean-city-webcams/oc-bay-cam/','l','oc','Ocean City Live'],
+['md_fishcenter','OC Fishing Center marina','Ocean City MD','Ocean City MD','bay','https://oceancitylive.com/ocean-city-webcams/ocean-city-fishing-center/','l','oc','Ocean City Live'],
+['md_sunsetmarina','OC Sunset Marina','Ocean City MD','Ocean City MD','bay','https://oceancitylive.com/ocean-city-webcams/sunset-marina/','l','oc','Ocean City Live'],
+["de_surfclub","Dewey Beach (Surf Club)","Dewey Beach DE","Delaware","ocean","https://thesurfersview.com/live-cams/delaware/dewey-beach-webcam-and-surf-report/","l","lw","The Surfers View"],
+["de_atlview","Dewey Beach (Atlantic View Hotel)","Dewey Beach DE","Delaware","ocean","https://atlanticview.com/dewey-beach-webcam/","l","lw","Atlantic View Hotel"],
+["de_deweytown","Dewey Beach (town cam)","Dewey Beach DE","Delaware","ocean","https://townofdeweybeach.gov/BeachCamera","l","lw","Town of Dewey Beach"],
+["de_rehobothbw","Rehoboth boardwalk (Boardwalk Plaza)","Rehoboth Beach DE","Delaware","ocean","https://www.youtube.com/watch?v=lq15dNFXISw","l","lw","Boardwalk Plaza Hotel"],
+["de_iri","Indian River Inlet south jetty (Big Chill, on the Bethany Beach page)","Delaware Seashore State Park","Delaware","inlet","https://thesurfersview.com/live-cams/delaware/bethany-beach-webcam/","l","lw","The Surfers View"],
+["de_bethanybw","Bethany Beach boardwalk (town)","Bethany Beach DE","Delaware","ocean","https://townofbethanybeach.com/365/Beach-Cams","l","lw","Town of Bethany Beach"],
+["de_seacolony","Bethany Beach (Sea Colony)","Bethany Beach DE","Delaware","ocean","https://www.seacolony.com/beachcam","l","lw","Sea Colony"],
+["de_lewesyc","Lewes, Roosevelt Inlet (Lewes Yacht Club)","Lewes DE","Delaware Bay","inlet","https://www.youtube.com/watch?v=tXVF9ssb55w","l","lw","Lewes Yacht Club"],
+["de_mispillion","Mispillion Harbor, Slaughter Beach (DuPont Nature Center)","Milford DE","Delaware Bay","bay","https://camstreamer.com/live/stream/279765761-dupont-nature-center-mispillion-harbor","u","lw","DuPont Nature Center"],
+["de_rehbay","Rehoboth Bay (The Bay Resort)","Dewey Beach DE","Delaware Bay","bay","https://bayresort.com/sunset-webcam/","u","lw","The Bay Resort"],
+["md_qualityinn","Ocean City beach (Quality Inn Oceanfront)","Ocean City MD","Ocean City MD","ocean","https://www.youtube.com/watch?v=zGima24vRHM","l","oc","Quality Inn Oceanfront"],
+["md_commander","Ocean City boardwalk (Commander Hotel)","Ocean City MD","Ocean City MD","ocean","https://www.youtube.com/watch?v=zCEiot7sEWY","l","oc","Commander Hotel"],
+["md_hdg","Susquehanna Flats, Havre de Grace","Havre de Grace MD","Chesapeake MD","bay","https://www.youtube.com/watch?v=uOC4CPHiOFM","l","cb","Havre de Grace Decoy Museum"],
+["md_ayc","Annapolis, Spa Creek (Annapolis Yacht Club)","Annapolis MD","Chesapeake MD","bay","https://opencctv.org/cameras/united-states/maryland/annapolis/annapolis-yacht-club-369624","l","cb","Annapolis Yacht Club"],
+["md_pier4","Annapolis harbor (Pier 4 Marina)","Annapolis MD","Chesapeake MD","bay","https://www.cruisingearth.com/port-webcams/united-states/annapolis-maryland","l","cb","Pier 4 Marina"],
+["md_annapolis_bj","Annapolis, Back Creek (Bert Jabin Yacht Yard)","Annapolis MD","Chesapeake MD","bay","https://www.iplivecams.com/live-cams/bert-jabin-yacht-yard-annapolis-maryland-united-states","u","cb","Bert Jabin Yacht Yard"],
+["md_stmichaels","St Michaels, Miles River","St Michaels MD","Chesapeake MD","bay","https://www.youtube.com/watch?v=BRqjnu385GQ","l","cb","Chesapeake Bay Maritime Museum"],
+["md_nbeach","North Beach, bay beach (Herrington Harbour)","North Beach MD","Chesapeake MD","bay","https://www.herringtonharbour.com/south/south-marina-webcams","l","cb","Herrington Harbour"],
+["md_nbchannel","Herrington Harbour South entrance","North Beach MD","Chesapeake MD","bay","https://www.herringtonharbour.com/south/south-marina-webcams","l","cb","Herrington Harbour"],
+["md_nbmarina","Herrington Harbour South, bay overview","North Beach MD","Chesapeake MD","bay","https://www.herringtonharbour.com/south/south-marina-webcams","l","cb","Herrington Harbour"],
+["md_hhn","Herring Bay, Herrington Harbour North entrance","Tracys Landing MD","Chesapeake MD","bay","https://opencctv.org/cameras/united-states/maryland/traceys-landing/herrington-harbour-north-marina-entrance-view-traceys-landing-369763","l","cb","Herrington Harbour"],
+["md_deale","Deale, Rockhold Creek","Deale MD","Chesapeake MD","bay","https://www.windy.com/webcams/1572265726","l","cb","Windy webcams"],
+["md_crisfield","Crisfield, Tangier Sound","Crisfield MD","Chesapeake MD","bay","https://www.livebeaches.com/webcams/crisfield-md-live-bay-cam","l","cb","Greater Crisfield Action Coalition"],
+["md_smith","Smith Island, Tangier Sound","Smith Island MD","Chesapeake MD","bay","https://seetheview.com/cam/133/smith-island-md-looking-at-county-dock-end-from-jack-and-pickles","u","cb","SeeTheView"],
+["va_hamptonos","Virginia Beach oceanfront, fishing pier (Hampton Inn)","Virginia Beach VA","Virginia Beach","ocean","https://webcoos.org/cameras/vabeach_hamptonos","l","vb","WebCOOS / MARACOOS"],
+["va_vb","Virginia Beach","Virginia Beach VA","Virginia Beach","ocean","https://thesurfersview.com/live-cams/virginia/virginia-beach-cam-surf-report/","l","vb","The Surfers View"],
+["va_vb2","Virginia Beach north","Virginia Beach VA","Virginia Beach","ocean","https://thesurfersview.com/live-cams/virginia/virginia-beach-webcam-surf-report/","l","vb","The Surfers View"],
+["va_sandbridge","Sandbridge","Virginia Beach VA","Virginia Beach","ocean","https://thesurfersview.com/live-cams/virginia/sandbridge-beach-cam-surf-report/","l","vb","The Surfers View"],
+["va_25th","Virginia Beach boardwalk 25th St (Courtyard)","Virginia Beach VA","Virginia Beach","ocean","https://vbbound.com/webcams/courtyard-virginia-beach-boardwalk-webcam/","l","vb","VBbound"],
+["va_31st","Virginia Beach 31st St (Hampton Inn North)","Virginia Beach VA","Virginia Beach","ocean","https://vbbound.com/webcams/hampton-inn-north-virginia-beach-oceanfront-webcam/","l","vb","VBbound"],
+["va_waterman","Virginia Beach boardwalk (Watermans)","Virginia Beach VA","Virginia Beach","ocean","https://vbbound.com/webcams/watermans-surfside-grill-boardwalk-webcam/","l","vb","VBbound"],
+["va_capecharles","Cape Charles, bay beach","Cape Charles VA","Chesapeake VA","bay","https://www.livebeaches.com/webcams/cape-charles-on-the-bay/","u","vb","Livebeaches"],
+["va_baycreek","Cape Charles, Bay Creek","Cape Charles VA","Chesapeake VA","bay","https://www.livebeaches.com/webcams/bay-creek-cape-charles-va/","u","vb","Bay Creek"],
+["md_grandbeach", "Ocean City beach (Grand Hotel, 21st St)", "Ocean City MD", "Ocean City MD", "ocean", "https://oceancitylive.com/ocean-city-webcams/ocean-city-beach-cam/", "l", "oc", "Grand Hotel"],
+["md_bwhotels", "Ocean City beach (Boardwalk Hotels cam)", "Ocean City MD", "Ocean City MD", "ocean", "https://oceancitylive.com/ocean-city-webcams/ocean-city-boardwalk-hotels/", "l", "oc", "Ocean City Live"],
+["md_castle", "Ocean City beach 37th St (Castle in the Sand)", "Ocean City MD", "Ocean City MD", "ocean", "https://oceancitylive.com/ocean-city-webcams/castle-in-the-sand/", "l", "oc", "Castle in the Sand"],
+["md_daysinn", "Ocean City beach (Days Inn Boardwalk)", "Ocean City MD", "Ocean City MD", "ocean", "https://oceancitylive.com/ocean-city-webcams/days-inn-boardwalk/", "l", "oc", "Ocean City Live"],
+["md_hojo", "Ocean City beach (Howard Johnson Oceanfront)", "Ocean City MD", "Ocean City MD", "ocean", "https://oceancitylive.com/ocean-city-webcams/howard-johnson-oceanfront-inn/", "l", "oc", "Ocean City Live"],
+["md_kiteloft", "Ocean City boardwalk beach (Kite Loft)", "Ocean City MD", "Ocean City MD", "ocean", "https://oceancitylive.com/ocean-city-webcams/the-kite-loft/", "l", "oc", "Ocean City Live"],
+["md_fishers", "Ocean City boardwalk (Fisher's Popcorn)", "Ocean City MD", "Ocean City MD", "ocean", "https://oceancitylive.com/ocean-city-webcams/fishers-popcorn/", "l", "oc", "Ocean City Live"],
+["md_dorchester", "Ocean City beach, Dorchester St", "Ocean City MD", "Ocean City MD", "ocean", "https://oceancitylive.com/ocean-city-webcams/ocean-city-md-boardwalk-action-cam/", "l", "oc", "Town of Ocean City"],
+["md_9400", "North Ocean City from 94th St", "Ocean City MD", "Ocean City MD", "ocean", "https://oceancitylive.com/ocean-city-webcams/9400-ocean-city-md-webcam/", "l", "oc", "Ocean City Live"],
+["md_inlettower", "Ocean City inlet, bay side (Inlet Tower)", "Ocean City MD", "Ocean City MD", "inlet", "https://www.ococean.com/webcams", "l", "oc", "Town of Ocean City"],
+["md_hoopers", "West Ocean City bay (Hooper's Crab House)", "West Ocean City MD", "Ocean City MD", "bay", "https://hooperscrabhouse.com/webcam/", "l", "oc", "Hooper's Crab House"],
+["md_seabay", "Ocean City bayside 60th St (Sea Bay)", "Ocean City MD", "Ocean City MD", "bay", "https://seabayhotel.com/ocean-city-md-web-cams/", "l", "oc", "Sea Bay Hotel"],
+["md_bowleys", "Middle River mouth (Bowleys Marina fuel dock)", "Middle River MD", "Chesapeake MD", "bay", "https://bowleysmarina.com/middle-river-webcam/", "l", "cb", "Bowleys Marina"],
+["md_chescity", "C&D Canal, Chesapeake City town dock", "Chesapeake City MD", "Chesapeake MD", "bay", "https://www.chesapeakecity-md.gov/", "l", "cb", "Town of Chesapeake City"],
+["de_longneck", "Indian River Bay, Long Neck (Paradise Grill)", "Long Neck DE", "Delaware", "bay", "https://paradisegrillde.com/webcams/", "l", "lw", "Paradise Grill"],
+["de_atlsands", "Rehoboth Beach (Atlantic Sands)", "Rehoboth Beach DE", "Delaware", "ocean", "https://www.atlanticsandshotel.com/", "l", "lw", "Atlantic Sands"],
+["de_atlsands2", "Rehoboth Beach surf (Atlantic Sands)", "Rehoboth Beach DE", "Delaware", "ocean", "https://www.atlanticsandshotel.com/", "l", "lw", "Atlantic Sands"],
+["va_thimble", "Chesapeake Bay mouth, Thimble Shoal", "Virginia Beach VA", "Chesapeake VA", "bay", "https://www.youtube.com/watch?v=Ya2ZIIw6alA", "l", "vb", "Thimble Shoals Shipwatching"],
+["va_willoughby", "Norfolk, Willoughby Bay", "Norfolk VA", "Chesapeake VA", "bay", "https://surfchex.com/cams/norfolk-va/", "l", "vb", "Surfchex"],
+["va_vbsx", "Virginia Beach pier (Surfchex)", "Virginia Beach VA", "Virginia Beach", "ocean", "https://surfchex.com/cams/virginia-beach-web-cam/", "l", "vb", "Surfchex"],
+["va_sbsx", "Sandbridge (Surfchex)", "Virginia Beach VA", "Virginia Beach", "ocean", "https://surfchex.com/cams/sandbridge-va/", "l", "vb", "Surfchex"]
+].map(a=>({id:a[0],name:a[1],town:a[2],region:a[3],water:a[4],url:a[5],status:a[6],st:a[7],src:a[8],state:({'Delaware':'DE','Delaware Bay':'DE','Ocean City MD':'MD','Chesapeake MD':'MD','Chesapeake VA':'VA','Virginia Beach':'VA'})[a[3]]||'NJ'}));
+
+// NOAA hi/lo predictions, local time (EST), feet MLLW. "MMDDhhmm,H|L,height"
+const T={
+sh:"11280406L-0.1 11281023H5.6 11281701L-0.3 11282310H4.6 11290503L0.2 11291125H5.3 11291758L-0.1 11300012H4.6 11300607L0.4 11301226H5.0 11301900L0.0 12010110H4.7 12010718L0.6 12011323H4.8 12012000L0.1 12020206H4.8 12020827L0.6 12021418H4.5 12022056L0.1 12030301H4.8 12030928L0.5 12031515H4.3 12032147L0.1 12040356H4.9 12041023L0.4 12041613H4.2 12042233L0.1 12050447H5.1 12051112L0.3 12051707H4.2 12052315L0.2 12060533H5.2 12061157L0.1 12061754H4.2 12062357L0.2 12070615H5.3 12071242L0.1 12071837H4.2",
+mq:"11280342L-0.1 11281011H4.8 11281637L-0.3 11282258H4.0 11290439L0.2 11291113H4.6 11291734L-0.1 11300000H4.0 11300543L0.4 11301214H4.3 11301836L0.0 12010058H4.0 12010654L0.6 12011311H4.1 12011936L0.1 12020154H4.1 12020803L0.6 12021406H3.9 12022032L0.1 12030249H4.2 12030904L0.5 12031503H3.7 12032123L0.1 12040344H4.3 12040959L0.4 12041601H3.6 12042209L0.1 12050435H4.4 12051048L0.2 12051655H3.6 12052251L0.2 12060521H4.5 12061133L0.1 12061742H3.6 12062333L0.2 12070603H4.5 12071218L0.1 12071825H3.6",
+bg:"11280357L-0.2 11281011H2.8 11281708L-0.2 11282257H2.0 11290500L0.0 11291111H2.6 11291807L-0.1 11292359H2.0 11300606L0.1 11301212H2.4 11301906L-0.1 12010100H2.0 12010714L0.1 12011313H2.3 12012003L-0.1 12020203H2.1 12020822L0.1 12021416H2.1 12022057L-0.2 12030302H2.2 12030925L0.1 12031517H2.0 12032145L-0.2 12040356H2.4 12041022L0.0 12041612H2.0 12042230L-0.2 12050443H2.5 12051114L0.0 12051702H1.9 12052313L-0.2 12060528H2.6 12061204L-0.1 12061749H1.9 12062356L-0.2 12070610H2.6 12071250L-0.1 12071834H1.9",
+ac:"11280329L-0.1 11280959H5.1 11281641L-0.2 11282244H3.7 11290433L0.1 11291100H4.8 11291740L-0.1 11292347H3.7 11300540L0.3 11301200H4.5 11301837L0.0 12010050H3.8 12010647L0.5 12011302H4.2 12011934L0.1 12020153H3.9 12020755L0.5 12021406H3.9 12022029L0.1 12030254H4.1 12030902L0.5 12031507H3.7 12032121L0.2 12040346H4.3 12041001L0.4 12041601H3.6 12042207L0.2 12050433H4.4 12051053L0.3 12051649H3.5 12052251L0.2 12060516H4.5 12061142L0.2 12061734H3.4 12062332L0.2 12070558H4.6 12071227L0.1 12071818H3.3",
+cm:"11280433L-0.1 11281109H5.9 11281735L0.0 11282346H4.4 11290533L0.1 11291207H5.6 11291835L0.1 11300048H4.4 11300639L0.3 11301308H5.3 11301936L0.2 12010152H4.5 12010747L0.4 12011411H4.9 12012034L0.2 12020255H4.6 12020857L0.5 12021513H4.7 12022130L0.2 12030355H4.8 12031004L0.5 12031613H4.5 12032221L0.2 12040450H5.0 12041106L0.4 12041709H4.3 12042309L0.2 12050540H5.2 12051201L0.3 12051800H4.2 12052354L0.2 12060626H5.3 12061249L0.2 12061847H4.2 12070035L0.2 12070708H5.4 12071331L0.2 12071930H4.1"
+};
+const STN={sh:'Sandy Hook',mq:'Manasquan Inlet',bg:'Barnegat Inlet',ac:'Atlantic City',cm:'Cape May'};
+function parseT(s){return s.split(' ').map(x=>{const mo=x.slice(0,2),d=x.slice(2,4),h=x.slice(4,6),m=x.slice(6,8),ty=x[8],v=parseFloat(x.slice(9));const y=mo==='12'?2026:2026;return {t:Date.parse(y+'-'+mo+'-'+d+'T'+h+':'+m+':00-05:00'),ty,v}})}
+let TIDES={};for(const k in T)TIDES[k]=parseT(T[k]);
+
+let COND={at:'2026-11-28T08:00:00-05:00',r:{
+ 'Monmouth':{wind:19.6,gust:23.7,dir:271,water:50.0,air:46.4,src:'Sandy Hook'},
+ 'Ocean':{wind:15.0,gust:19.8,dir:266,water:56.3,air:50.0,src:'Atlantic City wind, buoy 44091 water'},
+ 'Atlantic':{wind:15.0,gust:19.8,dir:266,water:53.6,air:47.7,src:'Atlantic City'},
+ 'Cape May':{wind:20.2,gust:24.3,dir:238,water:52.0,air:48.4,src:'Cape May'}}};
+const REG=[['Monmouth','mq',40.22,-74.01,'Sandy Hook to Manasquan'],['Ocean','bg',39.85,-74.09,'Point Pleasant to Holgate'],['Atlantic','ac',39.36,-74.42,'Brigantine to Longport'],['Cape May','cm',39.05,-74.76,'Ocean City to Cape May Point']];
+
+let REPORTS=[
+['2026-11-25','On The Water','Northern NJ: bass blitzing from Raritan Bay to Island Beach','Stripers on bunker and rain bait from Raritan Bay to Island Beach State Park. Tuesday was strong in the surf at Sandy Hook, Long Branch and Asbury Park, with a wild Sunday at Island Beach. A Thanksgiving storm was expected to shuffle things.','https://onthewater.com/fishing-reports/2026/11/northern-new-jersey-fishing-report-november-25-2026'],
+['2026-11-24','Asbury Park Press','Bass blitz Manasquan and Island Beach surf','Fish boiling in the Sandy Hook surf midweek, a dusk run on the beach at Manasquan on Saturday, then shoulder-to-shoulder casting at the Seasides and Island Beach on Sunday. Mostly overs, on glide baits, pencil poppers and metal lips. Wind forecast to turn west Friday and clean up the surf.','https://www.app.com/story/sports/outdoors/fishing/hook-line-and-sinker/2026/11/24/nj-fishing-report-striped-bass-fall-run-2026-manasquan-island-beach-seaside-park-blackfish-sea-bass/92904546007/'],
+['2026-11-19','On The Water','Northern NJ: epic when you find them','Bass on adult bunker and sand eels from Raritan Bay to Manasquan. Hit or miss from the beach, with the body of fish sliding south day to day. Dogfish thick, and bluefin sometimes putting the bass down.','https://onthewater.com/fishing-reports/2026/11/northern-new-jersey-fishing-report-november-19-2026'],
+['2026-11-19','On The Water','Southern NJ: spotty after the blow','Slower week off Seaside and Island Beach; Barnegat Inlet holding the few bass caught. Schools reported moving south along the beaches toward Atlantic and Cape May counties.','https://onthewater.com/fishing-reports/2026/11/southern-new-jersey-fishing-report-november-19-2026'],
+['2026-11-15','Fishing LBI','Long Beach Island: tournament weekend','199 bass released by 25 boats in the LBI Cup, most off Seaside through Mantoloking. Surf fish to 45 inches from the mid-island beaches.','https://fishinglbi.com/2026/11/15/weekend-chill-with-stripers-tog-mid-november-fishing-report'],
+['2026-11-12','On The Water','Southern NJ: big bass on the beaches','Oversized stripers moving down the beaches behind bunker; best back-bay action from Great Bay to Ocean City. Fish starting to show off the oceanfront at Somers Point by boat.','https://onthewater.com/fishing-reports/2026/11/southern-new-jersey-fishing-report-november-12-2026']
+].map(a=>({date:a[0],src:a[1],title:a[2],text:a[3],url:a[4]}));
+
+let BIRDS={},BDB={},SCAN=null,CTRL=null,DB=null,CAMSRCH=null; // camId -> {score,note,at}
+const store={get(k,d){try{const v=localStorage.getItem(k);return v==null?d:JSON.parse(v)}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
+let favs=new Set(store.get('favs',[])), fR=store.get('fR','All'), fW=store.get('fW','all'), fS=store.get('fS','All'), thr=store.get('thr',6), srt=store.get('srt','ns');
+const GRP=[...REG.map(r=>r[0]),'Delaware Bay','Delaware','Ocean City MD','Chesapeake MD','Chesapeake VA','Virginia Beach'];
+
+function el(tag,attrs,kids){const e=document.createElement(tag);if(attrs)for(const k in attrs){if(k==='text')e.textContent=attrs[k];else if(k==='cls')e.className=attrs[k];else e.setAttribute(k,attrs[k])}(kids||[]).forEach(c=>c&&e.appendChild(typeof c==='string'?document.createTextNode(c):c));return e}
+const fmtT=new Intl.DateTimeFormat('en-US',{timeZone:TZ,hour:'numeric',minute:'2-digit'});
+const fmtD=new Intl.DateTimeFormat('en-US',{timeZone:TZ,weekday:'short'});
+const fmtFull=new Intl.DateTimeFormat('en-US',{timeZone:TZ,weekday:'short',month:'short',day:'numeric',hour:'numeric',minute:'2-digit'});
+const tm=t=>fmtT.format(new Date(t));
+function compass(d){return ['N','NNE','NE','ENE','E','ESE','SE','SSE','S','SSW','SW','WSW','W','WNW','NW','NNW'][Math.round(d/22.5)%16]}
+
+// Sunrise / sunset (NOAA solar position approximation). Returns ms UTC.
+function sun(dateMs,lat,lon){
+  const d=new Date(dateMs);const y=+new Intl.DateTimeFormat('en-CA',{timeZone:TZ,year:'numeric'}).format(d),
+    mo=+new Intl.DateTimeFormat('en-CA',{timeZone:TZ,month:'numeric'}).format(d),da=+new Intl.DateTimeFormat('en-CA',{timeZone:TZ,day:'numeric'}).format(d);
+  const noonUTC=Date.UTC(y,mo-1,da,17,0,0);
+  const JD=noonUTC/86400000+2440587.5, n=JD-2451545.0;
+  const rad=Math.PI/180;
+  const Jstar=n-lon/360, M=(357.5291+0.98560028*Jstar)%360, C=1.9148*Math.sin(M*rad)+0.02*Math.sin(2*M*rad)+0.0003*Math.sin(3*M*rad);
+  const lam=(M+C+180+102.9372)%360;
+  const Jn=Math.round(Jstar);
+  const Jtransit=2451545.0+Jn+0.0053*Math.sin(M*rad)-0.0069*Math.sin(2*lam*rad)+ (lon/360 - Math.round(lon/360)) *0;
+  const Jt=2451545.0+(Jn - lon/360)+0.0053*Math.sin(M*rad)-0.0069*Math.sin(2*lam*rad);
+  const dec=Math.asin(Math.sin(lam*rad)*Math.sin(23.44*rad));
+  const cosw=(Math.sin(-0.833*rad)-Math.sin(lat*rad)*Math.sin(dec))/(Math.cos(lat*rad)*Math.cos(dec));
+  const w=Math.acos(Math.max(-1,Math.min(1,cosw)))/rad;
+  const toMs=J=>(J-2440587.5)*86400000;
+  return {rise:toMs(Jt-w/360),set:toMs(Jt+w/360)};
+}
+function tideAt(st,t){const a=TIDES[st]||[];let p=null,n=null;for(const e of a){if(e.t<=t)p=e;else{n=e;break}}return {p,n}}
+function tideState(st,t){const {p,n}=tideAt(st,t);if(!p||!n)return null;const rising=n.ty==='H';const slack=(t-p.t)<3600e3||(n.t-t)<3600e3;return {rising,slack,p,n}}
+function tideText(s){if(!s)return 'Tide table needs a refresh';return (s.rising?'Rising':'Falling')+(s.slack?', near slack':', moving')+' · '+(s.n.ty==='H'?'high':'low')+' '+tm(s.n.t)}
+
+function renderRegions(){
+  const now=Date.now(),box=document.getElementById('regions');box.textContent='';
+  for(const [name,st,lat,lon,span] of REG){
+    const c=COND.r[name]||{},s0=sun(now,lat,lon),s1=sun(now+86400e3,lat,lon),ts=tideState(st,now);
+    const onshore=c.dir>=30&&c.dir<=180,calm=c.wind<8;
+    const windChip=c.wind==null?null:el('span',{cls:'chip '+(calm?'good':onshore?'good':'warn'),text:calm?'Calm':onshore?'Onshore':'Offshore'});
+    const kv=el('div',{cls:'kv'},[
+      el('div',null,[el('span',{cls:'lab',text:'Wind'}),el('b',{text:c.wind==null?'—':compass(c.dir)+' '+Math.round(c.wind)+' mph'}),el('span',{cls:'row'},[windChip,el('span',{cls:'sm',text:c.gust?' gusts '+Math.round(c.gust):''})])]),
+      el('div',null,[el('span',{cls:'lab',text:'Water / air'}),el('b',{text:(c.water==null?'—':Math.round(c.water)+'°')+' / '+(c.air==null?'—':Math.round(c.air)+'°F')}),el('span',{cls:'sm',text:''})]),
+      el('div',null,[el('span',{cls:'lab',text:'Sunrise'}),el('b',{text:tm(s0.rise)})]),
+      el('div',null,[el('span',{cls:'lab',text:'Sunset'}),el('b',{text:tm(s0.set)})])
+    ]);
+    const tl=el('div',{cls:'tides'});
+    (TIDES[st]||[]).filter(e=>e.t>now-2*3600e3).slice(0,5).forEach(e=>tl.appendChild(el('span',{cls:ts&&e===ts.n?'now':'',text:(e.ty==='H'?'High ':'Low ')+tm(e.t)+' ('+e.v.toFixed(1)+' ft)'})));
+    const wins=el('div',{cls:'wins'});
+    [['Dawn',s0.rise],['Dusk',s0.set],['Dawn',s1.rise],['Dusk',s1.set]].filter(w=>w[1]+3600e3>now).slice(0,3).forEach(([lab,mid])=>{
+      const t=tideState(st,mid),moving=t&&!t.slack,soon=mid-now<6*3600e3,windOk=soon&&(onshore||calm);
+      const bits=[];if(t)bits.push('tide '+(t.rising?'rising':'falling')+(moving?', moving':', near slack'));if(soon&&c.wind!=null)bits.push(calm?'calm':onshore?'onshore wind':'offshore wind');
+      wins.appendChild(el('div',{cls:'win'+((moving&&(!soon||windOk))?' hot':'')},[el('strong',{text:fmtD.format(new Date(mid))+' '+lab.toLowerCase()+' '+tm(mid-3600e3)+' to '+tm(mid+3600e3)}),el('div',{cls:'sm',text:bits.join(' · ')})]));
+    });
+    box.appendChild(el('div',{cls:'reg'},[
+      el('div',{cls:'reg-top'},[el('h3',{text:name}),el('span',{cls:'lab',text:span})]),
+      kv,
+      el('div',null,[el('span',{cls:'lab',text:'Tide at '+STN[st]}),el('div',{text:tideText(ts)}),tl]),
+      el('div',null,[el('span',{cls:'lab',text:'Best windows'}),wins])
+    ]));
+  }
+  const age=Math.round((now-Date.parse(COND.at))/60000);
+  document.getElementById('obsAge').textContent='wind and temps read '+fmtFull.format(new Date(COND.at))+(age>180?' · stale':'');
+  document.getElementById('clock').textContent=fmtFull.format(new Date(now))+' ET';
+}
+function seg(id,opts,cur,on){const b=document.getElementById(id);b.textContent='';opts.forEach(([v,l])=>{const x=el('button',{type:'button','aria-pressed':String(v===cur),text:l});x.onclick=()=>on(v);b.appendChild(x)})}
+function fresh(b){return b&&b.at&&Date.now()-Date.parse(b.at)<75*60000}
+function renderCams(){
+  seg('fState',[['All','All'],['NJ','New Jersey'],['DE','Delaware'],['MD','Maryland'],['VA','Virginia']],fS,v=>{fS=v;store.set('fS',v);if(fR!=='All'&&fR!=='Fav'&&GRP.filter(g=>CAMS.some(c=>c.region===g&&(v==='All'||c.state===v))).indexOf(fR)<0){fR='All';store.set('fR','All')}renderCams()});
+  const regOpts=GRP.filter(g=>CAMS.some(c=>c.region===g&&(fS==='All'||c.state===fS)));
+  seg('fRegion',[['All','All'],['Fav','★ Starred'],...regOpts.map(r=>[r,r])],fR,v=>{fR=v;store.set('fR',v);renderCams()});
+  seg('fWater',[['all','All water'],['ocean','Ocean'],['inlet','Inlet'],['bay','Back bay']],fW,v=>{fW=v;store.set('fW',v);renderCams()});
+  seg('fSort',[['ns','North to south'],['sn','South to north'],['az','A to Z'],['za','Z to A']],srt,v=>{srt=v;store.set('srt',v);renderCams()});
+  const box=document.getElementById('cams');box.textContent='';const now=Date.now();let shown=0;
+  const pass=c=>(fS==='All'||c.state===fS)&&(fR==='All'||(fR==='Fav'?favs.has(c.id):fR===c.region))&&(fW==='all'||c.water===fW);
+  const alpha=srt==='az'||srt==='za';
+  let groups=alpha?[['All cams',CAMS.filter(pass).sort((a,b)=>a.name.localeCompare(b.name))]]:GRP.map(r=>[r,CAMS.filter(c=>c.region===r&&pass(c))]);
+  if(srt==='sn'||srt==='za')groups=groups.reverse().map(g=>[g[0],g[1].slice().reverse()]);
+  for(const [name,list] of groups){
+    if(!list.length)continue;shown+=list.length;
+    const grid=el('div',{cls:'grid'});
+    list.forEach(c=>{
+      const b=BIRDS[c.id],hot=fresh(b)&&b.score>=thr,ts=tideState(c.st,now);
+      const still=b&&typeof b.frame==='string'&&/^[0-9a-f]{32}$/.test(b.frame)?el('a',{href:c.url,target:'_blank',rel:'noopener',cls:'still'},[el('img',{src:'/_blob/'+b.frame,alt:'Latest still from '+c.name,loading:'lazy'}),el('span',{text:b.at?'Still from '+tm(Date.parse(b.at)):'Latest still'})]):null;
+      const star=el('button',{cls:'star',type:'button','aria-pressed':String(favs.has(c.id)),'aria-label':(favs.has(c.id)?'Unstar ':'Star ')+c.name,text:favs.has(c.id)?'★':'☆'});
+      star.onclick=()=>{favs.has(c.id)?favs.delete(c.id):favs.add(c.id);store.set('favs',[...favs]);renderCams()};
+      const live=c.status==='l'||(b&&fresh(b)),stat=live?el('span',{cls:'chip good',text:b&&b.at?'Live '+tm(Date.parse(b.at)):'Live Nov 28'}):c.status==='o'?el('span',{cls:'chip warn',text:'Offline Nov 28'}):el('span',{cls:'chip',text:'Not checked'});
+      let bird;
+      if(b&&b.score!=null){bird=el('span',{cls:'chip '+(hot?'alert':fresh(b)?(b.score>=3?'warn':'good'):''),text:'Birds '+b.score+'/10 · '+(b.at?tm(Date.parse(b.at)):'')})}
+      else bird=el('span',{cls:'chip',text:'Birds: not scanned'});
+      const sr=SCAN&&SCAN.scores&&SCAN.scores[c.id],rp=sr&&typeof sr.r==='number'&&sr.r>0&&Date.now()-Date.parse(SCAN.at)<3*3600000?sr:null;
+      const bt=sr&&typeof sr.b==='number'&&sr.b>0&&fresh(b)?sr:null;
+      const why=(!b||!fresh(b))&&SCAN&&SCAN.skip&&typeof SCAN.skip[c.id]==='string'?'Not scanned at '+tm(Date.parse(SCAN.at))+': '+SCAN.skip[c.id].slice(0,80):(!b&&!SCAN?'Not scanned yet':null);
+      grid.appendChild(el('div',{cls:'cam'+(hot?' flag':''),id:'cam-'+c.id},[
+        el('div',{cls:'cam-top'},[el('div',null,[el('h3',{text:c.name}),el('div',{cls:'town',text:c.town})]),star]),
+        still,
+        el('div',{cls:'row'},[el('span',{cls:'chip water',text:c.water==='bay'?'Back bay':c.water[0].toUpperCase()+c.water.slice(1)}),stat,bird,bt?el('span',{cls:'chip '+(bt.bp>0?'warn':''),text:'Boats '+bt.b+(bt.bp>0?' · '+bt.bp+' party':'')}):null,rp?el('span',{cls:'chip alert',text:'Report +'+rp.r}):null]),
+        rp&&rp.rn?el('div',{cls:'sm',text:'Social: '+String(rp.rn).slice(0,120)}):null,
+        b&&b.note&&!why?el('div',{cls:'sm',text:String(b.note).slice(0,160)}):null,
+        why?el('div',{cls:'sm',text:why}):null,
+        bt&&bt.bn?el('div',{cls:'sm',text:'Boats: '+String(bt.bn).slice(0,120)}):null,
+        el('div',{cls:'sm',text:tideText(ts)}),
+        el('div',{cls:'go'},[el('a',{href:c.url,target:'_blank',rel:'noopener',text:'Watch live'}),el('small',{text:c.src})])
+      ]));
+    });
+    box.appendChild(el('div',{cls:'grp'},[el('h2',null,[name,el('span',{text:list.length+' cams'})]),grid]));
+  }
+  if(!shown)box.appendChild(el('p',{cls:'foot',text:fR==='Fav'?'No starred cams yet. Tap the star on any cam to keep it here.':'No cams match these filters.'}));
+  document.getElementById('count').textContent=shown+' of '+CAMS.length;
+  const hots=CAMS.filter(c=>fresh(BIRDS[c.id])&&BIRDS[c.id].score>=thr).sort((a,b)=>BIRDS[b.id].score-BIRDS[a.id].score);
+  const ban=document.getElementById('banner');ban.textContent='';ban.hidden=!hots.length;
+  if(hots.length){ban.appendChild(el('strong',{text:'Birds working at '+hots.length+(hots.length>1?' cams':' cam')}));hots.slice(0,5).forEach(c=>{const p=el('div',null,[el('a',{href:c.url,target:'_blank',rel:'noopener',text:c.name+', '+c.town}),' · score '+BIRDS[c.id].score+' at '+tm(Date.parse(BIRDS[c.id].at))]);ban.appendChild(p)})}
+}
+function renderReports(){
+  const box=document.getElementById('reports');box.textContent='';
+  REPORTS.slice().sort((a,b)=>a.date<b.date?1:-1).forEach(r=>{
+    const d=new Date(r.date+'T12:00:00-05:00');
+    const safe=typeof r.url==='string'&&r.url.indexOf('https://')===0;
+    box.appendChild(el('article',null,[el('span',{cls:'lab',text:new Intl.DateTimeFormat('en-US',{timeZone:TZ,month:'short',day:'numeric'}).format(d)+' · '+r.src}),
+      el('h3',null,[safe?el('a',{href:r.url,target:'_blank',rel:'noopener',text:r.title}):el('span',{text:r.title})]),el('p',{text:r.text})]));
+  });
+}
+let AIS=null,AV={x:0,y:0,w:300,h:500},ASEL=null;
+function avClamp(){AV.w=Math.max(12,Math.min(300,AV.w));AV.h=AV.w*500/300;AV.x=Math.max(0,Math.min(300-AV.w,AV.x));AV.y=Math.max(0,Math.min(500-AV.h,AV.y))}
+function avZoom(f,cx,cy){const nw=Math.max(12,Math.min(300,AV.w*f)),k=nw/AV.w;if(cx==null){cx=AV.x+AV.w/2;cy=AV.y+AV.h/2}AV.x=cx-(cx-AV.x)*k;AV.y=cy-(cy-AV.y)*k;AV.w=nw;avClamp();renderAis()}
+const AC=[[40.478,-74.0,'Sandy Hook'],[40.36,-73.972],[40.30,-73.977,'Long Branch'],[40.22,-73.998],[40.18,-74.008,'Belmar'],[40.10,-74.03,'Manasquan'],[40.05,-74.045],[39.94,-74.07,'Seaside'],[39.85,-74.085],[39.76,-74.095,'Barnegat Lt'],[39.65,-74.165],[39.56,-74.225,'Beach Haven'],[39.45,-74.32],[39.355,-74.41,'Atlantic City'],[39.31,-74.5],[39.27,-74.57,'Ocean City'],[39.15,-74.69,'Sea Isle'],[39.05,-74.755],[38.98,-74.81,'Wildwood'],[38.93,-74.91,'Cape May']];
+function svgEl(t,a,txt){const e=document.createElementNS('http://www.w3.org/2000/svg',t);for(const k in a)e.setAttribute(k,a[k]);if(txt!=null)e.textContent=txt;return e}
+function aisKind(k){return k==='party'?'Party boat':k==='charter'?'Charter or passenger':k==='fishing'?'Fishing boat':k==='pleasure'?'Private boat':'Small boat'}
+function aisState(v){return v.st==='sit'?'sitting':v.st==='move'?'moving '+(v.dir||'')+(typeof v.sog==='number'?' at '+Math.round(v.sog)+' kn':''):v.st==='in'?'in port':'speed unknown'}
+function aisWhere(v){return v.z==='bay'?'in Raritan Bay':v.z==='ocean'?(v.off>0?v.off+' mi off ':'off ')+String(v.near||'').slice(0,30):'at '+String(v.near||'').slice(0,30)}
+function renderAis(){
+  const sum=$('aisSum'),clu=$('aisClu'),map=$('aisMap'),list=$('aisList');if(!sum)return;sum.textContent='';clu.textContent='';map.textContent='';list.textContent='';
+  const ok=AIS&&typeof AIS.at==='string'&&!isNaN(Date.parse(AIS.at)),age=ok?Math.round((Date.now()-Date.parse(AIS.at))/60000):null;
+  if(!ok){sum.textContent='Boat tracking is not switched on yet. Once it is, party boats, charters and fishing boats show here with where they are sitting or heading.';$('aisDet').hidden=true;return}
+  $('aisDet').hidden=false;$('aisAt').textContent='as of '+tm(Date.parse(AIS.at));
+  const c=AIS.counts||{},V=(Array.isArray(AIS.vessels)?AIS.vessels:[]).filter(v=>v&&typeof v.lat==='number'&&typeof v.lon==='number'),C=Array.isArray(AIS.clusters)?AIS.clusters:[];
+  const bits=[(c.atSea||0)+' boats on the water ('+(c.party||0)+' party, '+(c.charter||0)+' charter), '+(c.sitting||0)+' sitting, '+(c.moving||0)+' moving, '+(c.inPort||0)+' in port.'];
+  if(AIS.fleet&&AIS.fleet.note)bits.push('Fleet: '+String(AIS.fleet.note).slice(0,60)+'.');
+  if(age>20)bits.push('This is '+(age<90?age+' minutes':Math.round(age/60)+' hours')+' old; tracking runs 4 AM to 6 PM.');
+  if(!C.length)bits.push('No boats gathering right now.');
+  sum.textContent=bits.join(' ');
+  C.slice(0,6).forEach(g=>{const hot=!!g.striper;
+    clu.appendChild(el('div',{cls:'clu'+(hot?' hot':'')},[el('strong',{text:(g.n||0)+' boats gathered '+aisWhere(g)+(g.party?' ('+g.party+' party or charter)':'')}),
+      el('div',{cls:'sm',text:(hot?'Close to the beach, likely on stripers. ':'Farther out, more likely bottom fishing. ')+(Array.isArray(g.names)&&g.names.length?'Includes '+g.names.map(x=>String(x).slice(0,24)).join(', ')+'.':'')})]))});
+  const W=300,H=500,X=lon=>(lon+75.2)/1.6*W,Y=lat=>(40.62-lat)/1.77*H,z=AV.w/300,svg=svgEl('svg',{viewBox:AV.x+' '+AV.y+' '+AV.w+' '+AV.h,role:'img','aria-label':'Map of tracked boats off the New Jersey shore'});
+  svg.appendChild(svgEl('polygon',{points:'0,0 '+X(-74.27)+',0 '+X(-74.27)+','+Y(40.50)+' '+X(-74.02)+','+Y(40.43)+' '+AC.map(p=>X(p[1]).toFixed(1)+','+Y(p[0]).toFixed(1)).join(' ')+' 0,'+H,fill:'var(--off-bg)',stroke:'var(--line)','stroke-width':z}));
+  for(let m=1;m<=3;m+=2)svg.appendChild(svgEl('polyline',{points:AC.map(p=>(X(p[1]+m/60/Math.cos(p[0]*Math.PI/180))).toFixed(1)+','+Y(p[0]).toFixed(1)).join(' '),fill:'none',stroke:'var(--line)','stroke-width':z*.7,'stroke-dasharray':(3*z)+' '+(3*z)}));
+  AC.forEach(p=>{if(p[2]||z<.5)svg.appendChild(svgEl('text',{x:X(p[1])-6*z,y:Y(p[0])+3*z,'text-anchor':'end','font-size':9*z},p[2]||'')) });
+  C.forEach(g=>{const r=svgEl('circle',{cx:X(g.lon),cy:Y(g.lat),r:11*z,fill:'transparent',stroke:g.striper?'var(--alert)':'var(--warn)','stroke-width':2*z,class:'boat'});r.addEventListener('click',()=>{ASEL={c:g.id};renderAis()});svg.appendChild(r)});
+  V.filter(v=>v.z!=='port'&&v.z!=='inside'||z<.45).forEach(v=>{const col=v.k==='party'?'var(--alert)':v.k==='charter'?'var(--warn)':'var(--accent)',x=X(v.lon),y=Y(v.lat),sel=ASEL&&ASEL.m===v.m;
+    if(v.st==='move'&&typeof v.cog==='number'){const r=v.cog*Math.PI/180;svg.appendChild(svgEl('line',{x1:x,y1:y,x2:x+Math.sin(r)*9*z,y2:y-Math.cos(r)*9*z,stroke:col,'stroke-width':1.5*z}))}
+    svg.appendChild(svgEl('circle',{cx:x,cy:y,r:(v.k==='party'?4:3)*z,fill:col,'fill-opacity':v.st==='sit'?'1':'.55',stroke:sel?'var(--ink)':'none','stroke-width':1.5*z}));
+    const hit=svgEl('circle',{cx:x,cy:y,r:9*z,fill:'transparent',class:'boat'});hit.appendChild(svgEl('title',{},(v.n||aisKind(v.k))+', '+aisState(v)));hit.addEventListener('click',()=>{ASEL={m:v.m};renderAis()});svg.appendChild(hit);
+    if(z<.35&&v.n)svg.appendChild(svgEl('text',{x:x+6*z,y:y+3*z,'font-size':8*z},String(v.n).slice(0,22)))});
+  // drag to pan, pinch or wheel to zoom
+  const pts=new Map();let moved=0,pd=0;const toMap=e=>{const r=svg.getBoundingClientRect();return [AV.x+(e.clientX-r.left)/r.width*AV.w,AV.y+(e.clientY-r.top)/r.height*AV.h,r]};
+  svg.addEventListener('pointerdown',e=>{pts.set(e.pointerId,[e.clientX,e.clientY]);moved=0;if(pts.size===2){const a=[...pts.values()];pd=Math.hypot(a[0][0]-a[1][0],a[0][1]-a[1][1])}});
+  svg.addEventListener('pointermove',e=>{if(!pts.has(e.pointerId))return;const o=pts.get(e.pointerId),r=svg.getBoundingClientRect();
+    if(pts.size===1){const dx=e.clientX-o[0],dy=e.clientY-o[1];moved+=Math.abs(dx)+Math.abs(dy);if(moved>6){try{svg.setPointerCapture(e.pointerId)}catch(_){}AV.x-=dx/r.width*AV.w;AV.y-=dy/r.height*AV.h;avClamp();svg.setAttribute('viewBox',AV.x+' '+AV.y+' '+AV.w+' '+AV.h)}pts.set(e.pointerId,[e.clientX,e.clientY])}
+    else if(pts.size===2){pts.set(e.pointerId,[e.clientX,e.clientY]);const a=[...pts.values()],d=Math.hypot(a[0][0]-a[1][0],a[0][1]-a[1][1]);if(pd>0&&d>0){const cx=AV.x+((a[0][0]+a[1][0])/2-r.left)/r.width*AV.w,cy=AV.y+((a[0][1]+a[1][1])/2-r.top)/r.height*AV.h,nw=Math.max(12,Math.min(300,AV.w*pd/d)),k=nw/AV.w;AV.x=cx-(cx-AV.x)*k;AV.y=cy-(cy-AV.y)*k;AV.w=nw;avClamp();svg.setAttribute('viewBox',AV.x+' '+AV.y+' '+AV.w+' '+AV.h);moved=99}pd=d}});
+  const up=e=>{const had=pts.size;pts.delete(e.pointerId);if(had===2||moved>6)renderAis()};svg.addEventListener('pointerup',up);svg.addEventListener('pointercancel',up);
+  svg.addEventListener('wheel',e=>{e.preventDefault();const m=toMap(e);avZoom(e.deltaY>0?1.25:.8,m[0],m[1])},{passive:false});
+  map.appendChild(svg);
+  const info=$('aisInfo');info.textContent='';info.hidden=true;
+  if(ASEL){const v=ASEL.m&&V.find(v=>v.m===ASEL.m),g=ASEL.c&&C.find(g=>g.id===ASEL.c);
+    if(v){info.hidden=false;const cam=CAMS.find(c=>c.town&&v.near&&String(v.near).toLowerCase().indexOf(String(c.town).toLowerCase().split(' ')[0])===0);
+      info.appendChild(el('strong',{text:String(v.n||'Unnamed boat').slice(0,40)}));info.appendChild(el('div',{cls:'sm',text:aisKind(v.k)+(v.len?', about '+Math.round(v.len*3.28)+' ft':'')+' · '+aisState(v)+' · '+aisWhere(v)+' · seen '+(v.age||0)+' min ago'}));
+      if(cam&&v.z!=='port'){const b=el('button',{cls:'chip water',type:'button',text:'Nearest cam: '+cam.name});b.onclick=()=>jumpCam(cam.id);info.appendChild(el('div',{cls:'row'},[b]))}}
+    else if(g){info.hidden=false;info.appendChild(el('strong',{text:(g.n||0)+' boats gathered '+aisWhere(g)}));info.appendChild(el('div',{cls:'sm',text:(g.striper?'Close to the beach, likely on stripers. ':'Farther out, more likely bottom fishing. ')+(Array.isArray(g.names)&&g.names.length?g.names.map(x=>String(x).slice(0,24)).join(', '):'')}))}}map.appendChild(el('div',{cls:'sm',text:'Orange: party boats. Yellow: charters. Blue: other fishing and small boats. A tail shows heading; rings mark gatherings. Dashed lines are 1 and 3 miles off the beach.'}));
+  V.slice(0,80).forEach(v=>list.appendChild(el('div',null,[el('b',{text:String(v.n||'Unnamed boat').slice(0,30)}),' · '+aisKind(v.k)+' · '+aisState(v)+' · '+aisWhere(v)+(v.age>5?' · '+v.age+' min ago':'')])));
+  if(!V.length)list.appendChild(el('div',{text:'No boats in range right now.'}));
+}
+let SOC=null;
+function ageTxt(t){const m=Math.max(0,Math.round((Date.now()-Date.parse(t))/60000));return m<90?m+' min ago':Math.round(m/60)+' hr ago'}
+let camsOpen=store.get('camsOpen',true)!==false;
+function camShow(){const b=$('camTog'),w=$('camBody');if(!b||!w)return;w.hidden=!camsOpen;b.textContent=camsOpen?'Hide cams':'Show cams';b.setAttribute('aria-expanded',String(camsOpen))}
+function jumpCam(id){if(!camsOpen){camsOpen=true;store.set('camsOpen',true);camShow()}const n=document.getElementById('cam-'+id),c=CAMS.find(c=>c.id===id);if(n){n.scrollIntoView({behavior:'smooth',block:'center'})}else if(c){window.open(c.url,'_blank','noopener')}}
+function renderSocial(){
+  const box=$('social'),src=$('socSrc');if(!box)return;box.textContent='';src.textContent='';
+  if(!SOC){box.appendChild(el('p',{cls:'foot',text:'No social reports yet. They arrive with each bird scan.'}));return}
+  const items=(SOC.items||[]).filter(x=>x&&x.at&&x.text&&!isNaN(Date.parse(x.at))).sort((a,b)=>a.at<b.at?1:-1).slice(0,40);
+  if(!items.length)box.appendChild(el('p',{cls:'foot',text:'No fresh striper posts found'+(SOC.at?' as of '+tm(Date.parse(SOC.at)):'')+'.'}));
+  items.forEach(x=>{
+    const safe=typeof x.url==='string'&&x.url.indexOf('https://')===0,kind=String(x.kind||'report'),cams=(Array.isArray(x.cams)?x.cams:[]).filter(id=>CAMS.some(c=>c.id===id)).slice(0,3);
+    const chips=[el('span',{cls:'chip '+(kind==='blitz'?'alert':kind==='catch'?'warn':''),text:kind==='blitz'?'Blitz':kind==='catch'?'Catch':'Report'})];
+    if(x.conf==='high')chips.push(el('span',{cls:'chip good',text:'High confidence'}));
+    cams.forEach((id,i)=>{const c=CAMS.find(c=>c.id===id),b=el('button',{cls:'chip water',type:'button',text:(i===0&&x.place?String(x.place).slice(0,40)+': ':'')+c.name+' cam'});b.onclick=()=>jumpCam(id);chips.push(b)});
+    if(!cams.length&&x.place)chips.push(el('span',{cls:'chip',text:String(x.place).slice(0,40)}));
+    box.appendChild(el('article',null,[el('span',{cls:'lab',text:String(x.src||'').slice(0,20)+' · '+ageTxt(x.at)+(x.author?' · @'+String(x.author).replace(/^@/,'').slice(0,40):'')}),
+      el('p',{text:String(x.text).slice(0,280)}),el('div',{cls:'row'},chips),
+      x.why?el('div',{cls:'sm',text:String(x.why).slice(0,100)}):null,
+      safe?el('div',{cls:'sm'},[el('a',{href:x.url,target:'_blank',rel:'noopener',text:'Open post'})]):null]));
+  });
+  const ran=Array.isArray(SOC.ran)?SOC.ran.map(String):[],sk=SOC.skipped&&typeof SOC.skipped==='object'?Object.keys(SOC.skipped):[];
+  const parts=[];if(ran.length)parts.push('Sources on: '+ran.join(', ')+'.');if(sk.length)parts.push('Not checked this time: '+sk.map(k=>k+' ('+String(SOC.skipped[k]).slice(0,60)+')').join(', ')+'.');
+  if(SOC.at)parts.push('Checked '+tm(Date.parse(SOC.at))+(typeof SOC.reviewed==='number'?', kept '+(SOC.kept||0)+' of '+SOC.reviewed+' reviewed':'')+'.');
+  src.textContent=parts.join(' ');
+}
+function merge(){const m=Object.assign({},BDB);
+  if(SCAN&&SCAN.scores&&typeof SCAN.at==='string')for(const id in SCAN.scores){const x=SCAN.scores[id];if(x&&typeof x.s==='number'&&(!m[id]||!m[id].at||m[id].at<=SCAN.at))m[id]={score:Math.max(0,Math.min(10,Math.round(x.s))),note:x.n,at:SCAN.at,frame:SCAN.frames&&SCAN.frames[id]}}
+  BIRDS=m}
+const $=id=>document.getElementById(id);
+let scZone=store.get('scZone','north'),scBusy=false,scTouched=false;
+function scUntil(){const d=$('scDur').value;if(d==='sunset'){const ss=sun(Date.now(),40.1,-74.03).set;return new Date(Math.max(ss,Date.now()+10*60000)).toISOString()}return new Date(Date.now()+(+d)*60000).toISOString()}
+function scWrite(patch){if(!DB||scBusy)return;scBusy=true;const cur=Object.assign({running:false,intervalMin:+$('scInt').value,zone:scZone,model:$('scModel').value,until:scUntil(),notify:{push:true}},CTRL||{},patch);
+  $('scLine').textContent='Saving…';
+  Promise.resolve(DB.doc('feed/control').set(cur)).then(()=>{CTRL=cur;scBusy=false;renderScan()},e=>{scBusy=false;renderScan();$('scLine').textContent='Could not save that change. You may only have view access to this page.'})}
+function renderScan(){
+  seg('scZone',[['north','North NJ'],['south','South NJ'],['nj','All NJ'],['de','Delaware'],['md','Maryland'],['ches','Chesapeake'],['va','Virginia'],['de,md,va','DE + MD + VA'],['all','Everywhere']],(CTRL&&CTRL.zone)||scZone,v=>{scZone=v;store.set('scZone',v);if(CTRL)scWrite({zone:v});else renderScan()});
+  const btn=$('scBtn'),line=$('scLine'),on=!!(CTRL&&CTRL.running&&Date.parse(CTRL.until)>Date.now());
+  if(!DB){btn.disabled=true;return}
+  btn.disabled=false;btn.textContent=on?'Stop scanning':'Start scanning';btn.className='btn '+(on?'on':'off');
+  ntShow();if(CTRL&&!scTouched){if(CTRL.intervalMin)$('scInt').value=String(CTRL.intervalMin);if(CTRL.model)$('scModel').value=CTRL.model}
+  $('scState').textContent=on?'on until '+tm(Date.parse(CTRL.until)):'off';
+  const parts=[];
+  if(SCAN&&SCAN.at){const num=Object.entries(SCAN.scores||{}).filter(e=>e[1]&&typeof e[1].s==='number'),n=num.length,off=(SCAN.offline||[]).length,best=num.sort((a,b)=>b[1].s-a[1].s)[0],c=best&&CAMS.find(c=>c.id===best[0]);
+    const sk={};Object.values(SCAN.skip||{}).forEach(v=>{const k=String(v).indexOf('camera down')===0?'camera down':String(v).slice(0,50);sk[k]=(sk[k]||0)+1});const skt=Object.entries(sk).map(([k,v])=>v+' '+k).join(', ');
+    parts.push('Last scan '+tm(Date.parse(SCAN.at))+': scanned '+n+(SCAN.total?' of '+SCAN.total:'')+(skt?' (not scanned: '+skt+')':off?', '+off+' camera down':'')+(best&&best[1].s>0&&c?'. Best: '+c.name+' '+best[1].s+'/10':'. No birds working')+'.')}
+  if(on){const nx=SCAN&&SCAN.next&&Date.parse(SCAN.next);parts.push(nx&&nx>Date.now()-4*60000?'Next scan about '+tm(nx+60000)+'.':'First scan arrives within about 10 minutes.')}
+  else parts.push(SCAN?'Scanning is off.':'No scans yet. Press Start.');
+  line.textContent=parts.join(' ');
+}
+$('scBtn').onclick=()=>{const on=!!(CTRL&&CTRL.running&&Date.parse(CTRL.until)>Date.now());scTouched=false;scWrite(on?{running:false}:{running:true,intervalMin:+$('scInt').value,zone:(CTRL&&CTRL.zone)||scZone,model:$('scModel').value,until:scUntil()})};
+$('scInt').onchange=()=>{scTouched=true;if(CTRL&&CTRL.running)scWrite({intervalMin:+$('scInt').value})};
+$('scModel').onchange=()=>{scTouched=true;if(CTRL&&CTRL.running)scWrite({model:$('scModel').value})};
+$('scDur').onchange=()=>{if(CTRL&&CTRL.running)scWrite({until:scUntil()})};
+$('scDur').value=store.get('scDur','60');$('scDur').addEventListener('change',()=>store.set('scDur',$('scDur').value));
+let ntTouched=false;
+function ntRead(){const em=$('ntEmailTo').value.trim(),num=$('ntNum').value.replace(/\D/g,'').replace(/^1(?=\d{10}$)/,'');const okE=/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(em),okN=num.length===10;
+  return {push:$('ntPush').checked,email:$('ntEmail').checked&&okE,emailTo:okE?em:'',text:$('ntText').checked&&okN,textTo:okN?num+'@'+$('ntCar').value:''}}
+function ntShow(){const n=CTRL&&CTRL.notify;if(!n||ntTouched)return;$('ntPush').checked=n.push!==false;$('ntEmail').checked=!!n.email;if(n.emailTo)$('ntEmailTo').value=n.emailTo;$('ntText').checked=!!n.text;
+  if(typeof n.textTo==='string'&&n.textTo.indexOf('@')>0){const a=n.textTo.split('@');$('ntNum').value=a[0];$('ntCar').value=a[1]}}
+['ntPush','ntEmail','ntEmailTo','ntText','ntNum','ntCar'].forEach(id=>$(id).addEventListener('change',()=>{ntTouched=true;const n=ntRead();
+  if($('ntEmail').checked&&!n.email){$('scLine').textContent='Enter a full email address to get scan reports by email.';return}
+  if($('ntText').checked&&!n.text){$('scLine').textContent='Enter your 10 digit mobile number and carrier to get texts.';return}
+  scWrite({notify:n});ntTouched=false}));
+renderScan();setInterval(renderScan,30000);
+let SLOG=null;
+function renderLog(){const ol=$('scanLog');if(!ol)return;ol.textContent='';const it=(SLOG&&Array.isArray(SLOG.items))?SLOG.items.slice(0,60):[];
+  if(!it.length){ol.appendChild(el('li',{cls:'foot',text:'No scans logged yet. Each scan adds a line here.'}));return}
+  it.forEach(x=>{const li=el('li');li.style.cssText='border-top:1px solid var(--line);padding:8px 0';li.appendChild(el('b',{text:(x.at?new Date(x.at).toLocaleString('en-US',{timeZone:TZ,weekday:'short',hour:'numeric',minute:'2-digit'}):'')+' '}));li.appendChild(document.createTextNode(String(x.summary||x.note||'')));
+    if(Array.isArray(x.top)&&x.top.length){const row=el('div',{cls:'row'});x.top.slice(0,3).forEach(c=>{const known=CAMS.find(k=>k.id===c.id);const b=el('button',{cls:'chip water',type:'button',text:String(c.name||c.id)+' '+c.s+'/10'});b.onclick=()=>known?jumpCam(c.id):(typeof c.url==='string'&&c.url.indexOf('https://')===0&&window.open(c.url,'_blank','noopener'));row.appendChild(b)});li.appendChild(row)}
+    ol.appendChild(li)})}
+renderLog();
+
+let srchState=store.get('srchState','all');
+function renderSearch(){
+  seg('searchState',[['all','All'],['NJ','NJ'],['DE','DE'],['MD','MD'],['VA','VA']],srchState,v=>{srchState=v;store.set('srchState',v);renderSearch()});
+  const btn=$('searchBtn'),msg=$('searchMsg');if(!btn)return;
+  const s=CAMSRCH,run=s&&(s.status==='requested'||s.status==='running')&&s.at&&Date.now()-Date.parse(s.at)<40*60000;
+  const today=new Date().toLocaleDateString('en-CA',{timeZone:TZ}),ranToday=s&&s.done&&s.done.slice(0,10)===today;
+  btn.disabled=!DB||run;btn.textContent=run?'Searching…':ranToday?'Search again':'Search for more cams';
+  let m='';
+  if(run)m='Looking for new '+(s.state&&s.state!=='all'?s.state+' ':'')+'cams — results arrive within a few minutes.';
+  else if(s&&s.done)m='Last search '+tm(Date.parse(s.done))+(typeof s.found==='number'?', added '+s.found+' cam'+(s.found===1?'':'s'):'')+(s.note?'. '+String(s.note).slice(0,80):'')+'.';
+  else m='Scans for new cams by state. New cams show up here and on the wall.';
+  msg.textContent=m;
+}
+$('searchBtn').onclick=()=>{if(!DB)return;const doc={at:new Date().toISOString(),state:srchState,status:'requested',by:'dashboard'};
+  Promise.resolve(DB.doc('feed/camsearch').set(Object.assign({},CAMSRCH||{},doc))).then(()=>{CAMSRCH=Object.assign({},CAMSRCH||{},doc);renderSearch()},()=>{$('searchMsg').textContent='Could not start the search. You may only have view access.'})};
+renderSearch();
+const thrSel=document.getElementById('thr');thrSel.value=String(thr);thrSel.onchange=()=>{thr=+thrSel.value;store.set('thr',thr);renderCams()};
+$('camTog').onclick=()=>{camsOpen=!camsOpen;store.set('camsOpen',camsOpen);camShow();foldShow()};camShow();
+const FOLD=new Set(store.get('fold',[])),secs=[...document.querySelectorAll('section.grp[aria-label]')].filter(x=>x.getAttribute('aria-label')!=='Cameras');
+function foldShow(){secs.forEach(x=>{const k=x.getAttribute('aria-label'),c=FOLD.has(k),b=x.querySelector('.foldb');[...x.children].forEach(ch=>{if(ch.tagName!=='H2'){if(c)ch.setAttribute('data-fold','1');else ch.removeAttribute('data-fold')}});if(b){b.textContent=c?'Show':'Hide';b.setAttribute('aria-expanded',String(!c))}});
+  $('foldAll').textContent=secs.every(x=>FOLD.has(x.getAttribute('aria-label')))&&!camsOpen?'Expand all':'Collapse all'}
+secs.forEach(x=>{const h=x.querySelector('h2');if(!h)return;const k=x.getAttribute('aria-label'),b=el('button',{cls:'btn foldb',type:'button','aria-label':'Hide or show '+k});b.style.marginLeft='8px';b.onclick=()=>{FOLD.has(k)?FOLD.delete(k):FOLD.add(k);store.set('fold',[...FOLD]);foldShow()};h.appendChild(b)});
+$('foldAll').onclick=()=>{const open=$('foldAll').textContent==='Expand all';secs.forEach(x=>{const k=x.getAttribute('aria-label');open?FOLD.delete(k):FOLD.add(k)});camsOpen=open;store.set('camsOpen',open);store.set('fold',[...FOLD]);camShow();foldShow()};
+foldShow();
+$('aisIn').onclick=()=>avZoom(.6);$('aisOut').onclick=()=>avZoom(1/.6);[['aisAll',0,0,300],['aisN',169,0,131],['aisC',131,147,131],['aisS',45,282,131]].forEach(a=>{$(a[0]).onclick=()=>{AV={x:a[1],y:a[2],w:a[3],h:a[3]*500/300};renderAis()}});
+function all(){renderRegions();renderCams();renderReports();renderSocial();renderAis()}
+all();setInterval(()=>{renderRegions();renderCams();renderSocial();renderAis()},60000);
+
+// Live data posted by the scheduled scan (signed-in viewers only). The page works without it.
+(async function(){
+  try{
+    const db=await (window.claude&&window.claude.use?window.claude.use('db'):null);if(!db)return;DB=db;renderScan();renderSearch();
+    db.collection('birds').onSnapshot(snap=>{const m={};(snap.docs||snap).forEach(d=>{const v=d.data?d.data():d;const id=d.id||v.id;if(id&&typeof v.score==='number')m[id]={score:Math.max(0,Math.min(10,Math.round(v.score))),note:v.note,at:v.at,frame:v.frame}});BDB=m;merge();renderCams()},()=>{});
+    db.collection('feed').onSnapshot(snap=>{(snap.docs||snap).forEach(d=>{const v=d.data?d.data():d;const id=d.id||v.id;
+      if(id==='scan'&&v.at&&v.scores)SCAN=v;
+      if(id==='control')CTRL=v;
+      if(id==='social'&&Array.isArray(v.items))SOC=v;
+      if(id==='ais'&&v.at)AIS=v;
+      if(id==='camsearch'){CAMSRCH=v;renderSearch()}
+      if(id==='scanlog'&&Array.isArray(v.items)){SLOG=v;renderLog()}
+      if(id==='conditions'&&v.r&&v.at)COND={at:v.at,r:v.r};
+      if(id==='reports'&&Array.isArray(v.items)&&v.items.length)REPORTS=v.items.filter(x=>x&&x.date&&x.title).map(x=>({date:String(x.date),src:String(x.src||''),title:String(x.title),text:String(x.text||''),url:x.url}));
+      if(id==='tides'&&v.stations)for(const k in v.stations)if(STN[k]&&typeof v.stations[k]==='string')try{TIDES[k]=parseT(v.stations[k])}catch(e){}
+    });merge();all();renderScan()},()=>{});
+  }catch(e){}
+})();
+})();
+</script>

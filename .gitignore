@@ -1,0 +1,11 @@
+# Private settings: never commit these
+scanner/keys/
+scanner/ntfy-topic.txt
+scanner/ntfy-log-topic.txt
+scanner/pushover.json
+scanner/social/
+scanner/snaps.json
+.env
+*.local.json
+node_modules/
+out/
