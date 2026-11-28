@@ -24,6 +24,7 @@ jobs:
         env:
           AISSTREAM_API_KEY: ${{ secrets.AISSTREAM_API_KEY }}
         run: |
+          if [ -z "$AISSTREAM_API_KEY" ]; then echo "No AISSTREAM_API_KEY secret: boat tracking off (the page shows Eddie's public boat data instead)"; exit 0; fi
           mkdir -p out
           git fetch -q origin data 2>/dev/null && git show origin/data:ais-static.json > out/ais-static.json 2>/dev/null || true
           node ais/listen.js out 62 &

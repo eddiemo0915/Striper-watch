@@ -9,3 +9,4 @@ scanner/snaps.json
 *.local.json
 node_modules/
 out/
+__pycache__/

@@ -1,0 +1,56 @@
+name: My bird scan
+# Friends' own scanner. Runs only on a fork (never on Eddie's repo), with the fork owner's own
+# AI key and alert topic from that fork's secrets. Settings live in myscan/settings.json.
+on:
+  schedule:
+    - cron: '*/15 10-23 * * *'   # checks every 15 min; myscan/settings.json decides if it really scans
+  workflow_dispatch:
+    inputs:
+      zone:
+        description: 'Area for this one scan (blank = your settings). e.g. north, south, nj, de, md, va, all'
+        required: false
+        default: ''
+permissions:
+  contents: write
+concurrency:
+  group: myscan
+  cancel-in-progress: false
+jobs:
+  scan:
+    if: github.repository != 'eddiemo0915/Striper-watch'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - name: Should it scan now?
+        id: gate
+        run: |
+          git clone -q --depth 1 -b log "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" log 2>/dev/null || { mkdir -p log; cd log; git init -q -b log; git remote add origin "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git"; }
+          G=$(python3 scanner/friendscan.py gate log/state.json); echo "$G"
+          [ "$G" = "run" ] && echo "go=1" >> "$GITHUB_OUTPUT" || true
+      - uses: actions/setup-node@v4
+        if: steps.gate.outputs.go == '1'
+        with: { node-version: 22 }
+      - name: Install browser and ffmpeg
+        if: steps.gate.outputs.go == '1'
+        run: |
+          which ffmpeg >/dev/null || (sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg)
+          cd scanner && npm install --no-save --silent playwright@1.49.1 && npx playwright install --with-deps chromium >/dev/null
+      - name: Scan and score
+        if: steps.gate.outputs.go == '1'
+        env:
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+          OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
+          NTFY_TOPIC: ${{ secrets.NTFY_TOPIC }}
+          PUSHOVER_TOKEN: ${{ secrets.PUSHOVER_TOKEN }}
+          PUSHOVER_USER: ${{ secrets.PUSHOVER_USER }}
+          ZONE_OVERRIDE: ${{ github.event.inputs.zone }}
+          NODE_PATH: ${{ github.workspace }}/scanner/node_modules
+        run: python3 scanner/friendscan.py scan log
+      - name: Publish to your dashboard
+        if: steps.gate.outputs.go == '1'
+        run: |
+          cd log
+          git config user.name "striper-watch-bot"; git config user.email "bot@users.noreply.github.com"
+          git add feed.json scanlog.json state.json 2>/dev/null || true
+          git diff --cached --quiet || (git commit -q -m "My scan" && git push -q origin log)
