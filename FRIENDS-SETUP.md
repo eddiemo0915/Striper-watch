@@ -8,6 +8,12 @@ This gives you your own copy of Striper Watch:
 
 It uses **your own** AI account (Claude or ChatGPT/OpenAI) and **your own** alert channel. Nothing is shared with Eddie's account, and you pay only for your own AI use. A scan of about 40 cams usually costs a few cents to roughly 25 cents, depending on the AI model.
 
+**Two ways to join in. You can do either one, or both:**
+- **Help improve the shared project (collaborator):** Eddie adds you as a collaborator on his repo. You suggest changes there, and once Eddie approves one it goes live for everyone: the public page, his scanner and his dashboard. See TUTORIAL.md section 6. This guide isn't needed for that.
+- **Run your own scanner, alerts and dashboard (your own copy):** follow this guide. It's a separate copy because a scanner needs its own AI key, alert topic and on/off settings, and those can't be shared in one repo. Your copy picks up Eddie's approved improvements with one click (see "Keeping your copy up to date").
+
+If you only want to watch, Eddie's public page needs no setup: https://eddiemo0915.github.io/Striper-watch/
+
 You need about 20 minutes, a computer, and your phone. You don't need to know anything about coding.
 
 ---
