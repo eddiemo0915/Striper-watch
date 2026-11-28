@@ -10,8 +10,9 @@ This guide covers what each part does, how the pieces fit together, and how to i
 
 | Part | Where it lives | Who can use it |
 |---|---|---|
-| **Live wall** | `index.html` (GitHub Pages: https://eddiemo0915.github.io/Striper-watch/) | Anyone with the link |
-| **Dashboard** | `dashboard/striper-watch.html`, published as a private Claude Artifact | The owner of that artifact |
+| **Live wall + public dashboard** | `index.html` (GitHub Pages: https://eddiemo0915.github.io/Striper-watch/) | Anyone with the link |
+| **Control dashboard** | `dashboard/striper-watch.html`, published as a private Claude Artifact | Eddie, plus anyone he shares it with (needs a Claude account) |
+| **Private alerts** | ntfy alarm topic + Pushover + Claude push (section 3) | Eddie, plus friends he gives the topic to |
 | **Bird scanner** | `scanner/` (runs inside a Claude Code project on a schedule) | Whoever runs it |
 | **Boat tracking** | `ais/` + `.github/workflows/ais.yml` (GitHub Action) | Runs on GitHub, results on the `data` branch |
 | **Public scan log** | `tools/scanlog.py` + `.github/workflows/scanlog.yml`, data on the `log` branch | Shown on the wall |
@@ -27,6 +28,7 @@ scheduled Claude run ──> scanner/RUN.md (the runbook Claude follows)
         ├─ Claude       looks at every frame and scores birds 0-10, checks every post
         ├─ writes       results to the dashboard's database (feed/scan, birds/<cam>)
         ├─ publog.py    adds a line to the public scan log
+        ├─ pubfeed.py   publishes scores, notes and reports for the public dashboard
         └─ notifies     phone push every scan, loud alarm at 7+ or "FISH ON"
 
 GitHub Action (ais.yml) ──> boat positions ──> data branch ──> dashboard + wall
@@ -37,12 +39,18 @@ GitHub Action (scanlog.yml) ──> scan log ──> log branch ──> wall
 
 ## 2. Features
 
-### Live wall (`index.html`)
-- A grid of every cam with a recent still. Tap one to play the operator's own live player.
+### Live wall and public dashboard (`index.html`)
+The first page to open. Anyone with the link can see it, no Claude account needed.
+- **Birds right now:** the best cams from the latest scan, with each one's score, the scanner's note, angler and boat counts, and points from social reports. Tap a cam's name to jump to it.
+- **Boats:** party and charter boats from AIS, including gatherings of boats sitting together and which way they are heading. This currently covers New Jersey and western Long Island waters only.
+- **Fishing reports:** same-day first-hand reports the scanner kept after checking them.
+- **Conditions:** live NOAA wind, gusts, water temperature and the next tide at Sandy Hook, Atlantic City, Cape May, Lewes, Ocean City Inlet, Annapolis and the Chesapeake Bay Bridge-Tunnel.
+- A grid of every cam with a recent still and a "Birds n/10" badge from the last scan. Tap a cam to play the operator's own live player.
 - Region and state filters: Monmouth, Ocean, Atlantic, Cape May, Delaware Bay, Delaware, Ocean City MD, Chesapeake MD, Chesapeake VA and Virginia Beach.
 - **Scan log:** the latest scan results, including the best cams, birds seen, anglers and boats. Friends can follow along without a Claude account.
 
-### Dashboard (`dashboard/striper-watch.html`)
+### Control dashboard (`dashboard/striper-watch.html`)
+This is the page that runs the scanner. It's a private Claude Artifact because its controls start scans that run on Eddie's Claude account. It shows everything the public page shows, plus the controls and the frames the scanner judged.
 - **Bird scanning controls:** start and stop, the interval in minutes, how long to run, the scan area and the model. The area can be North NJ, South NJ, Delaware, Maryland, Chesapeake, Virginia, DE+MD+VA or Everywhere. You can also choose how alerts arrive: push, text or email.
 - **Bird activity scores:** each cam's latest score, a note and the frame the scanner judged. Birds close to the beach rank higher than birds far out.
 - **Cams:** the full list with state, region, water (ocean, bay or inlet) and sort filters. A **Find more cams** button asks the scanner to start a search for new cams in a state.
@@ -68,7 +76,40 @@ GitHub Action (scanlog.yml) ──> scan log ──> log branch ──> wall
 
 ---
 
-## 3. Adding a cam
+## 3. Private alerts
+
+Alerts are the most important part of the project: they buzz your phone while the birds are still working. They are kept **private** on purpose. If an alert topic leaks, strangers can read every blitz call, and anyone can send fake alarms.
+
+### What gets sent
+| Alert | When | How |
+|---|---|---|
+| **Scan summary** | After every scan | Claude push notification to Eddie's phone (the Claude app). Optional email or text, set on the control dashboard. Includes cams scanned, why others weren't, anglers, boats and links to the top 3 cams. |
+| **Blitz alarm** | A cam scores 7+ (the threshold can be changed) confirmed on more than one frame, a confirmed "FISH ON", a fresh high-confidence report, or a tight gathering of party boats within 1.5 nm of the beach | **ntfy** urgent priority, repeated 6 times over 2.5 minutes, with buttons to open the top 3 cams. Plus a **Pushover** emergency siren if Pushover keys are set up. |
+
+### Getting the blitz alarm on your phone (friends)
+1. Install the free **ntfy** app (iPhone App Store or Google Play).
+2. Ask Eddie for the alarm topic name in a **private** message, such as a text. It's a long random word. It is never in this repo and must never be posted in a group chat, issue, pull request or social media.
+3. In ntfy, tap **+**, enter the topic and keep the server as `ntfy.sh`, then subscribe.
+4. Make it loud: open the topic's settings and allow urgent notifications to break through Do Not Disturb. On iPhone, also allow Critical Alerts or Time Sensitive notifications for ntfy in Settings → Notifications.
+5. Ask Eddie to send a test, or wait for the next blitz.
+
+If the topic ever leaks, Eddie picks a new random name, puts it in `ntfy-topic.txt` in his project folder (never in the repo), and sends the new name privately to friends.
+
+### Pushover (optional, loudest)
+Pushover's emergency priority keeps sounding a siren until you acknowledge it. It costs a one-time ~$5 per platform.
+- **To add a friend to Eddie's alarm:** Eddie can create a Pushover delivery group with the friend's user key and use the group key as `user`.
+- **For your own scanner:** create an application at pushover.net and copy `scanner/config-example/pushover.example.json` to `pushover.json` in your scanner folder with your app token and user key. Never commit it.
+
+### Your own scanner's alerts
+If you run your own copy (section 6), copy `scanner/config-example/ntfy-topic.example.txt` to `ntfy-topic.txt` next to the scripts and put your own long random topic in it. Generate a random topic with, for example, `python3 -c "import secrets;print('sw-'+secrets.token_hex(8))"`. `.gitignore` already keeps it out of git.
+
+### Rules for alert code
+- Never print, log or commit topic names, Pushover keys, emails or phone numbers. `publog.py` and `pubfeed.py` refuse entries that look like they contain private info.
+- The public scan log uses a separate **public** relay topic (`ntfy-log-topic.txt`). Never send alarms there, and never send log data to the private alarm topic.
+
+---
+
+## 4. Adding a cam
 
 A cam needs to be in **three places**. Keep their `id` the same in all three:
 
@@ -86,7 +127,7 @@ Good places to find cams:
 
 ---
 
-## 4. Rules
+## 5. Rules
 
 These rules keep the project fair to cam owners and safe for everyone:
 
@@ -97,7 +138,7 @@ These rules keep the project fair to cam owners and safe for everyone:
 
 ---
 
-## 5. Improving it with your own Claude
+## 6. Improving it with your own Claude
 
 ### Get set up
 1. Ask Eddie to add you as a collaborator. He does this in the repo under **Settings → Collaborators → Add people**.
@@ -117,10 +158,15 @@ Example prompts:
 ### Workflow
 1. Ask Claude to **create a branch** and make the change.
 2. Ask Claude to **test it**. For the wall, open `index.html` in a browser or have Claude take a screenshot with Playwright. For the scanner, run `python3 scanner/scan.py <zone>`. For the AIS code, run `node ais/listen.js out 2` with your own `AISSTREAM_API_KEY`.
-3. Ask Claude to **open a pull request** that explains what changed. Eddie, or whoever owns that part, reviews and merges it.
-4. Changes to `index.html` on `main` go live on GitHub Pages within a minute or two.
+3. Ask Claude to **open a pull request** that explains what changed. `main` is protected, so every change needs Eddie's approval before it merges.
+4. After a merge:
+   - `index.html` (the public page) goes live on GitHub Pages within a minute or two.
+   - Anything in `scanner/` goes live on Eddie's next scan. Each scan runs `scanner/sync.sh`, which copies the latest `main` into his scanner folder, but only if every script compiles and `cams.json` is valid.
+   - `dashboard/striper-watch.html` needs Eddie to ask his Claude to republish the control dashboard.
 
-### Running your own scanner
+**Note for Eddie when reviewing:** `scanner/RUN.md` and the scripts are instructions your own Claude follows with access to your alert topic and API keys. Read changes to them carefully before approving. Never approve anything that sends keys, topics or private settings anywhere, or that changes who gets the alarms.
+
+### Running your own scanner (optional)
 The scanner is a Claude Code scheduled task that follows `scanner/RUN.md`. RUN.md points at Eddie's private dashboard, so to run your own copy:
 1. Publish `dashboard/striper-watch.html` as your own Claude Artifact, with the `db`, `user` and `assets` capabilities.
 2. Replace the artifact URL and the `/mnt/project-files/striper-watch` paths in `RUN.md`, `SOCIAL.md` and the scripts with your own.
@@ -131,7 +177,7 @@ Changes to the scanner logic, such as scoring rules, capture methods or zones, c
 
 ---
 
-## 6. File map
+## 7. File map
 
 ```
 index.html                  public live wall (GitHub Pages)
@@ -141,11 +187,13 @@ scanner/scan.py             captures frames for a zone
 scanner/grab.js             headless-browser frame grabber (visitor-style)
 scanner/cams.json           master cam list with capture fields
 scanner/publog.py           writes the public scan log
+scanner/pubfeed.py          publishes scores/notes/reports for the public dashboard
+scanner/sync.sh             pulls approved scanner code from main before each scan
 scanner/social.py, SOCIAL.md  social reports step
 scanner/config-example/     templates for private settings
 scanner/capture.js, sheets.sh, snap.py, mapcams.py, SCAN.md, scanner-prompt.txt
                             older NJ-only scanner pieces, kept for reference
 ais/                        boat tracking (GitHub Action)
-tools/scanlog.py            folds relayed log entries into log/scanlog.json
+tools/scanlog.py            folds relayed log entries and the feed into log/scanlog.json and log/feed.json
 .github/workflows/          ais.yml (boats), scanlog.yml (public log)
 ```

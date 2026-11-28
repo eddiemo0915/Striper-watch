@@ -21,10 +21,20 @@ button[aria-pressed=true]{background:var(--accent);border-color:var(--accent);co
 .meta b{display:block;font-size:14.5px}.meta small{color:var(--muted)}
 .meta .acts{display:flex;gap:6px;flex:none}.meta .acts a,.meta .acts button{font-size:12.5px;padding:5px 9px;min-height:32px;border-radius:6px;text-decoration:none;border:1px solid var(--line);color:var(--ink);background:transparent;font-weight:600}
 .log{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:4px 12px;margin:12px 0}.log summary{cursor:pointer;font-weight:700;padding:8px 0}.log ol{list-style:none;margin:0;padding:0;max-height:60vh;overflow:auto}.log li{border-top:1px solid var(--line);padding:8px 0;font-size:13.5px}.log li b{color:var(--accent)}.log .sm{color:var(--muted);font-size:12.5px}
+.dash{display:grid;gap:10px;grid-template-columns:repeat(auto-fill,minmax(min(100%,340px),1fr));margin:12px 0}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:10px 12px}.card h3{margin:0 0 6px;font-size:16px}.card .sm{color:var(--muted);font-size:12.5px}
+.card ul{list-style:none;margin:0;padding:0}.card li{border-top:1px solid var(--line);padding:7px 0;font-size:13.5px}.card li:first-child{border-top:0}
+.sc{display:inline-block;min-width:34px;text-align:center;font-weight:700;border-radius:99px;padding:1px 7px;margin-right:6px;background:#1d3a48}.sc.hi{background:#c9533f;color:#fff}.sc.md{background:#d9a03a;color:#1b1300}
+.cam .badge{position:absolute;left:8px;top:8px;background:rgba(0,0,0,.7);color:#fff;font-size:12.5px;font-weight:700;padding:3px 8px;border-radius:99px}.cam .badge.hi{background:#c9533f}.cam .badge.md{background:#d9a03a;color:#1b1300}
+.linkish{background:none;border:0;padding:0;min-height:0;color:var(--accent);font-weight:600;cursor:pointer;text-align:left}
 h2{font-size:18px;margin:18px 0 8px}h2 small{color:var(--muted);font-weight:500;font-size:13px;margin-left:6px}
 </style></head><body><div class="wrap">
 <h1>Striper Watch · Live wall</h1>
-<p>Stills refresh by themselves every few minutes. Tap a picture to play that cam live in place, tap Close to go back to the still. <a href="https://claude.ai/artifact/Xf8WhnE55AA56kR5j9xEqd">Back to the dashboard</a> for bird scores, tides and wind.</p>
+<p>Stills refresh by themselves every few minutes. Tap a picture to play that cam live in place, tap Close to go back to the still. Bird scores, boats, fishing reports and conditions below update after every scan. Scanning is run by Eddie; ask him to start one.</p>
+<div class="dash"><section class="card"><h3>Birds right now</h3><div class="sm" id="dAt">Loading the latest scan…</div><ul id="dBirds"></ul></section>
+<section class="card"><h3>Boats</h3><div class="sm" id="bAt">Loading boat tracking…</div><ul id="dBoats"></ul></section>
+<section class="card"><h3>Fishing reports</h3><div class="sm" id="rAt">Loading reports…</div><ul id="dRep"></ul></section>
+<section class="card"><h3>Conditions</h3><div class="sm">NOAA wind and water, and the next tide</div><ul id="dCond"></ul></section></div>
 <details class="log" id="logBox" open><summary>Scan log <span class="sm" id="logAt"></span></summary><ol id="log"><li class="sm">Loading the scan log…</li></ol></details>
 <div class="bar" id="fR"></div><div class="bar" id="fW"></div>
 <div id="out"></div>
@@ -39,7 +49,7 @@ let fR=get('wR','All'),fW=get('wW','all');const live=new Set();
 function seg(id,opts,cur,on){const b=document.getElementById(id);b.textContent='';opts.forEach(([v,l])=>{const x=document.createElement('button');x.type='button';x.textContent=l;x.setAttribute('aria-pressed',String(v===cur));x.onclick=()=>on(v);b.appendChild(x)})}
 function el(t,c,txt){const e=document.createElement(t);if(c)e.className=c;if(txt!=null)e.textContent=txt;return e}
 function tile(c){
-  const box=el('div','cam'),view=el('div','view'),meta=el('div','meta'),nm=el('div');
+  const box=el('div','cam');box.dataset.cam=c.id;const view=el('div','view'),meta=el('div','meta'),nm=el('div');
   nm.appendChild(el('b',null,c.n));nm.appendChild(el('small',null,c.t+' · '+(c.w==='bay'?'back bay':c.w)));
   const acts=el('div','acts'),open=el('a',null,'Open');open.href=c.u;open.target='_blank';open.rel='noopener';
   const tog=el('button',null,'Play');tog.type='button';
@@ -47,18 +57,60 @@ function tile(c){
     if(c.s){const im=el('img');im.alt='Latest still from '+c.n;im.loading='lazy';im.dataset.snap=c.s;im.src=(c.s.indexOf('http')===0?c.s:SNAP+c.s)+'?t='+Math.floor(Date.now()/60000);
       im.onerror=()=>{im.remove();view.prepend(el('div','ph','No picture right now. Tap to try the live cam.'))};view.appendChild(im)}
     else view.appendChild(el('div','ph','No still for this cam. Tap to load it live.'));
-    view.appendChild(el('span','play','▶ Tap to play live'))}
+    view.appendChild(el('span','play','▶ Tap to play live'));paintBadge(box)}
   function play(){view.textContent='';live.add(c.id);tog.textContent='Close';
     const f=el('iframe');f.src=c.e||c.u;f.allow='autoplay; fullscreen; encrypted-media; picture-in-picture';f.allowFullscreen=true;f.referrerPolicy='strict-origin-when-cross-origin';f.title=c.n+' live';
     if(!c.e)box.classList.add('big');view.appendChild(f);box.scrollIntoView({block:'nearest',behavior:'smooth'})}
   view.onclick=()=>{if(!live.has(c.id))play()};tog.onclick=()=>live.has(c.id)?still():play();
-  acts.appendChild(tog);acts.appendChild(open);meta.appendChild(nm);meta.appendChild(acts);box.appendChild(view);box.appendChild(meta);still();return box}
+  acts.appendChild(tog);acts.appendChild(open);meta.appendChild(nm);meta.appendChild(acts);box.appendChild(view);box.appendChild(meta);still();paintBadge(box);return box}
 function render(){
   seg('fR',[['All','All'],...REG.map(r=>[r,r])],fR,v=>{fR=v;set('wR',v);render()});
   seg('fW',[['all','All water'],['ocean','Ocean'],['inlet','Inlet'],['bay','Back bay']],fW,v=>{fW=v;set('wW',v);render()});
   const out=document.getElementById('out');out.textContent='';live.clear();
   REG.forEach(r=>{if(fR!=='All'&&fR!==r)return;const list=CAMS.filter(c=>c.r===r&&(fW==='all'||c.w===fW));if(!list.length)return;
     const h=el('h2',null,r);h.appendChild(el('small',null,list.length+' cams'));out.appendChild(h);const g=el('div','grid');list.forEach(c=>g.appendChild(tile(c)));out.appendChild(g)})}
+let FEED=null;const byId=Object.fromEntries(CAMS.map(c=>[c.id,c]));
+const fmtT=t=>{try{return new Date(t).toLocaleTimeString('en-US',{timeZone:'America/New_York',hour:'numeric',minute:'2-digit'})}catch(e){return ''}};
+const ago=t=>{const m=Math.round((Date.now()-new Date(t))/60000);return isNaN(m)?'':m<60?m+' min ago':Math.round(m/60)+' h ago'};
+const cls=s=>s>=7?'hi':s>=4?'md':'';
+function goCam(id){const c=byId[id];if(!c)return;if(fR!=='All'&&fR!==c.r){fR=c.r;set('wR',c.r);render()}setTimeout(()=>{const t=document.querySelector('[data-cam="'+id+'"]');if(t)t.scrollIntoView({behavior:'smooth',block:'center'})},50)}
+function relayFeed(){return fetch('https://ntfy.sh/swlog-7700c100d8c4/json?poll=1&since=3h').then(r=>r.ok?r.text():'').then(t=>{let best=null;t.split('\n').forEach(l=>{try{const m=JSON.parse(l);if(m.title==='feed'&&m.attachment&&String(m.attachment.url).indexOf('https://ntfy.sh/file/')===0&&(!best||m.time>best.time))best=m}catch(e){}});return best?fetch(best.attachment.url).then(r=>r.ok?r.json():null).catch(()=>null):null}).catch(()=>null)}
+function loadFeed(){Promise.all([fetch('https://raw.githubusercontent.com/eddiemo0915/Striper-watch/log/feed.json?t='+Math.floor(Date.now()/120000)).then(r=>r.ok?r.json():null).catch(()=>null),relayFeed()]).then(([a,b])=>{
+  const f=[a,b].filter(x=>x&&typeof x.at==='string'&&x.scores&&typeof x.scores==='object').sort((x,y)=>x.at<y.at?1:-1)[0];if(!f)return;FEED=f;
+  const n=Object.values(f.scores).filter(v=>typeof v.s==='number').length;
+  document.getElementById('dAt').textContent='Last scan '+fmtT(f.at)+' ('+ago(f.at)+') · '+n+' cams scored'+(f.next?' · next about '+fmtT(f.next):'');
+  const ul=document.getElementById('dBirds');ul.textContent='';
+  const list=Object.entries(f.scores).filter(([id,v])=>byId[id]&&((v.s||0)+(v.r||0))>0).sort((x,y)=>((y[1].s||0)+(y[1].r||0))-((x[1].s||0)+(x[1].r||0))).slice(0,10);
+  if(!list.length)ul.appendChild(el('li','sm','No birds working on any scanned cam.'));
+  list.forEach(([id,v])=>{const li=el('li'),c=byId[id];li.appendChild(el('span','sc '+cls(v.s||0),(v.s==null?'–':v.s)+'/10'));const b=el('button','linkish',c.n);b.type='button';b.onclick=()=>goCam(id);li.appendChild(b);
+    li.appendChild(el('div','sm',[c.r,v.n,v.rn].filter(Boolean).join(' · ')+(v.a?' · '+v.a+' anglers':'')+(v.b?' · '+v.b+' boats':'')));ul.appendChild(li)});
+  document.querySelectorAll('.cam[data-cam]').forEach(paintBadge);
+  const ru=document.getElementById('dRep');ru.textContent='';const it=(f.social&&Array.isArray(f.social.items))?f.social.items:[];
+  document.getElementById('rAt').textContent=it.length?'Same-day reports checked by the scanner':'No fresh first-hand reports in the last few hours.';
+  it.slice(0,8).forEach(x=>{const li=el('li');li.appendChild(el('b',null,String(x.kind||'report')+' · '+String(x.place||'')+' '));li.appendChild(el('span','sm',ago(x.at)+' · '+String(x.src||'')));
+    li.appendChild(el('div',null,String(x.text||'').slice(0,220)));if(typeof x.url==='string'&&x.url.indexOf('https://')===0){const a=el('a',null,'Open post');a.href=x.url;a.target='_blank';a.rel='noopener';li.appendChild(a)}ru.appendChild(li)})})}
+function paintBadge(box){const id=box.dataset.cam,v=FEED&&FEED.scores[id];const view=box.querySelector('.view');let b=view.querySelector('.badge');if(!v||typeof v.s!=='number'){if(b)b.remove();return}
+  if(!b){b=el('span','badge');view.appendChild(b)}b.className='badge '+cls(v.s);b.textContent='Birds '+v.s+'/10'}
+function loadBoats(){fetch('https://raw.githubusercontent.com/eddiemo0915/Striper-watch/data/ais.json?t='+Math.floor(Date.now()/120000)).then(r=>r.ok?r.json():null).then(d=>{if(!d)return;
+  const c=d.counts||{};document.getElementById('bAt').textContent='Updated '+fmtT(d.at)+' · '+(c.atSea!=null?c.atSea+' fishing boats at sea':'')+(d.status&&d.status!=='listening'?' · '+d.status:'');
+  const ul=document.getElementById('dBoats');ul.textContent='';const cl=Array.isArray(d.clusters)?d.clusters:[];
+  cl.slice(0,5).forEach(k=>{const li=el('li');li.appendChild(el('span','sc '+(k.striper?'hi':'md'),String(k.n)));li.appendChild(el('b',null,'boats sitting together'+(k.near?' near '+k.near:'')));
+    li.appendChild(el('div','sm',[k.off!=null?k.off+' nm off the beach':'',k.party?k.party+' party boats':'',Array.isArray(k.names)?k.names.slice(0,4).join(', '):''].filter(Boolean).join(' · ')));ul.appendChild(li)});
+  const v=(Array.isArray(d.vessels)?d.vessels:[]).filter(x=>x.k==='party'||x.k==='charter').slice(0,10);
+  v.forEach(x=>{const li=el('li');li.appendChild(el('b',null,String(x.n||'Unnamed')+' '));li.appendChild(el('span','sm',[x.k,x.st==='sit'?'sitting still':(x.dir?'heading '+x.dir:''),x.near?'near '+x.near:'',x.off!=null?x.off+' nm off':''].filter(Boolean).join(' · ')));ul.appendChild(li)});
+  if(!cl.length&&!v.length)ul.appendChild(el('li','sm','No party or charter boats out right now.'))}).catch(()=>{})}
+const ST=[['Sandy Hook NJ','8531680'],['Atlantic City NJ','8534720'],['Cape May NJ','8536110'],['Lewes DE','8557380'],['Ocean City Inlet MD','8570283'],['Annapolis MD','8575512'],['Bay Bridge-Tunnel VA','8638863']];
+const NOAA='https://api.tidesandcurrents.noaa.gov/api/prod/datagetter?units=english&time_zone=lst_ldt&format=json&application=striperwatch&station=';
+function loadCond(){const ul=document.getElementById('dCond');ul.textContent='';const ymd=new Date().toLocaleDateString('en-CA',{timeZone:'America/New_York'}).replace(/-/g,'');
+  ST.forEach(([nm,id])=>{const li=el('li');li.appendChild(el('b',null,nm));const d=el('div','sm','…');li.appendChild(d);ul.appendChild(li);
+    const j=u=>fetch(u).then(r=>r.ok?r.json():null).catch(()=>null);
+    Promise.all([j(NOAA+id+'&product=wind&date=latest'),j(NOAA+id+'&product=water_temperature&date=latest'),j(NOAA+id+'&product=predictions&datum=MLLW&interval=hilo&range=48&begin_date='+ymd)]).then(([w,t,p])=>{
+      const parts=[];const wd=w&&w.data&&w.data[0];if(wd)parts.push('Wind '+wd.dr+' '+Math.round(wd.s)+' kt, gusts '+Math.round(wd.g));
+      const td=t&&t.data&&t.data[0];if(td&&td.v)parts.push('Water '+Math.round(td.v)+'°F');
+      const now=new Date().toLocaleString('sv-SE',{timeZone:'America/New_York'}).slice(0,16);const nx=p&&Array.isArray(p.predictions)?p.predictions.find(x=>x.t>now):null;
+      if(nx)parts.push((nx.type==='H'?'High':'Low')+' tide '+new Date(nx.t.replace(' ','T')).toLocaleTimeString('en-US',{hour:'numeric',minute:'2-digit'}));
+      d.textContent=parts.join(' · ')||'No data from this station right now'})})}
+loadFeed();loadBoats();loadCond();setInterval(()=>{if(!document.hidden){loadFeed();loadBoats()}},120000);setInterval(()=>{if(!document.hidden)loadCond()},900000);
 render();
 function relay(){return fetch('https://ntfy.sh/swlog-7700c100d8c4/json?poll=1&since=12h').then(r=>r.ok?r.text():'').then(t=>t.split('\n').map(l=>{try{const m=JSON.parse(l);if(m.event!=='message')return null;const e=JSON.parse(m.message);return e&&typeof e.at==='string'?e:null}catch(e){return null}}).filter(Boolean)).catch(()=>[])}
 function loadLog(){Promise.all([fetch('https://raw.githubusercontent.com/eddiemo0915/Striper-watch/log/scanlog.json?t='+Math.floor(Date.now()/120000)).then(r=>r.ok?r.json():null).catch(()=>null),relay()]).then(([d,rl])=>{
