@@ -1,0 +1,41 @@
+name: Boat tracking
+# Listens to the free aisstream.io ship feed for party, charter and fishing boats off New Jersey
+# and keeps ais.json on the "data" branch fresh every two minutes during fishing hours.
+on:
+  schedule:
+    - cron: '3 9-23 * * *'   # hourly, 4 AM to 6 PM Eastern in winter
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: ais
+  cancel-in-progress: true
+jobs:
+  listen:
+    runs-on: ubuntu-latest
+    timeout-minutes: 70
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm install --no-save ws@8
+      - name: Listen and publish
+        env:
+          AISSTREAM_API_KEY: ${{ secrets.AISSTREAM_API_KEY }}
+        run: |
+          if [ -z "$AISSTREAM_API_KEY" ]; then echo "Add the AISSTREAM_API_KEY repository secret first."; exit 1; fi
+          mkdir -p out
+          git fetch -q origin data 2>/dev/null && git show origin/data:ais-static.json > out/ais-static.json 2>/dev/null || true
+          node ais/listen.js out 62 &
+          PID=$!
+          cd out && git init -q -b data && git config user.name "striper-watch-bot" && git config user.email "bot@users.noreply.github.com"
+          git remote add origin "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git"
+          while kill -0 $PID 2>/dev/null; do
+            sleep 60
+            if [ -f ais.json ]; then
+              git add ais.json ais-static.json
+              git commit -q --amend -m "Boat positions" 2>/dev/null || git commit -q -m "Boat positions"
+              git push -q -f origin data || true
+            fi
+          done
