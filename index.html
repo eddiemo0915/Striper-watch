@@ -60,8 +60,9 @@ function render(){
   REG.forEach(r=>{if(fR!=='All'&&fR!==r)return;const list=CAMS.filter(c=>c.r===r&&(fW==='all'||c.w===fW));if(!list.length)return;
     const h=el('h2',null,r);h.appendChild(el('small',null,list.length+' cams'));out.appendChild(h);const g=el('div','grid');list.forEach(c=>g.appendChild(tile(c)));out.appendChild(g)})}
 render();
-function loadLog(){fetch('https://raw.githubusercontent.com/eddiemo0915/Striper-watch/log/scanlog.json?t='+Math.floor(Date.now()/120000)).then(r=>r.ok?r.json():null).then(d=>{
-  const ol=document.getElementById('log');ol.textContent='';const it=(d&&Array.isArray(d.items))?d.items.slice(0,60):[];
+function relay(){return fetch('https://ntfy.sh/swlog-7700c100d8c4/json?poll=1&since=12h').then(r=>r.ok?r.text():'').then(t=>t.split('\n').map(l=>{try{const m=JSON.parse(l);if(m.event!=='message')return null;const e=JSON.parse(m.message);return e&&typeof e.at==='string'?e:null}catch(e){return null}}).filter(Boolean)).catch(()=>[])}
+function loadLog(){Promise.all([fetch('https://raw.githubusercontent.com/eddiemo0915/Striper-watch/log/scanlog.json?t='+Math.floor(Date.now()/120000)).then(r=>r.ok?r.json():null).catch(()=>null),relay()]).then(([d,rl])=>{
+  const ol=document.getElementById('log');ol.textContent='';const m=new Map();[...((d&&Array.isArray(d.items))?d.items:[]),...rl].forEach(x=>{if(x&&x.at&&!m.has(x.at))m.set(x.at,x)});const it=[...m.values()].sort((a,b)=>a.at<b.at?1:-1).slice(0,60);
   if(!it.length){ol.appendChild(el('li','sm','No scans logged yet.'));return}
   const fmt=t=>{try{return new Date(t).toLocaleString('en-US',{timeZone:'America/New_York',weekday:'short',hour:'numeric',minute:'2-digit'})}catch(e){return t}};
   document.getElementById('logAt').textContent='· last '+fmt(it[0].at);

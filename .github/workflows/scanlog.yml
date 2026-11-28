@@ -1,0 +1,23 @@
+name: Scan log
+on:
+  schedule:
+    - cron: "*/10 10-23 * * *"
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency: scanlog
+jobs:
+  fold:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with: { ref: main, path: main }
+      - name: Fold relay entries into scanlog.json on the log branch
+        run: |
+          git clone -q --depth 1 -b log "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" log
+          python3 main/tools/scanlog.py swlog-7700c100d8c4 log/scanlog.json
+          cd log
+          git config user.name "striper-watch-bot"; git config user.email "bot@users.noreply.github.com"
+          git add scanlog.json
+          git diff --cached --quiet || (git commit -q -m "Scan log" && git push -q origin log)
