@@ -28,13 +28,30 @@ button[aria-pressed=true]{background:var(--accent);border-color:var(--accent);co
 .cam .badge{position:absolute;left:8px;top:8px;background:rgba(0,0,0,.7);color:#fff;font-size:12.5px;font-weight:700;padding:3px 8px;border-radius:99px}.cam .badge.hi{background:#c9533f}.cam .badge.md{background:#d9a03a;color:#1b1300}
 .fold>summary{list-style:none;cursor:pointer;display:flex;justify-content:space-between;align-items:center}.fold>summary::-webkit-details-marker{display:none}.fold>summary::after{content:"▾";color:var(--muted);font-size:14px}.fold:not([open])>summary::after{content:"▸"}.fold:not([open])>summary h3{margin:0}
 details.reg>summary{list-style:none;cursor:pointer}details.reg>summary::-webkit-details-marker{display:none}details.reg>summary h2::before{content:"▾ ";color:var(--muted)}details.reg:not([open])>summary h2::before{content:"▸ "}
+:root{--alert:#e0654f;--warn:#f0c659;--off-bg:#1f3a48}
+.card.wide{grid-column:1/-1}.clu{border:1px solid var(--line);border-radius:8px;padding:7px 9px;margin:6px 0;font-size:13.5px}.clu.hot{border-color:var(--alert)}.clu .sm,.sm{color:var(--muted);font-size:12.5px}
+.btn{font-size:13px}
+.aiswrap{display:grid;grid-template-columns:minmax(0,420px) minmax(0,1fr);gap:14px;align-items:start;margin-top:10px}
+@media(max-width:640px){.aiswrap{grid-template-columns:1fr}}
+#aisMap svg{width:100%;max-width:420px;height:auto;display:block;touch-action:none;cursor:grab;user-select:none;-webkit-user-select:none;background:var(--panel);border:1px solid var(--line);border-radius:10px}
+#aisMap text{fill:var(--muted);pointer-events:none}
+#aisMap .boat{cursor:pointer}
+#aisCtl{margin:0 0 6px;gap:6px;align-items:center;flex-wrap:wrap}
+#aisCtl .btn{padding:5px 10px;min-height:32px}
+#aisInfo{margin-top:8px}
+#aisList{display:flex;flex-direction:column;gap:6px;margin-top:8px;font-size:13.5px}
+#aisList div{border-top:1px solid var(--line);padding-top:5px}
+#aisDet summary{cursor:pointer;font-weight:600;font-size:14px}
 .linkish{background:none;border:0;padding:0;min-height:0;color:var(--accent);font-weight:600;cursor:pointer;text-align:left}
 h2{font-size:18px;margin:18px 0 8px}h2 small{color:var(--muted);font-weight:500;font-size:13px;margin-left:6px}
 </style></head><body><div class="wrap">
 <h1>Striper Watch · Live wall</h1>
 <p>Stills refresh by themselves every few minutes. Tap a picture to play that cam live in place, tap Close to go back to the still. Bird scores, boats, fishing reports and conditions below update after every scan. Scanning is run by Eddie; ask him to start one. <a href="https://claude.ai/artifact/Xf8WhnE55AA56kR5j9xEqd">Scan controls</a> (Eddie and people he shares it with).</p>
 <div class="dash"><details class="card fold" data-k="Birdsrightnow"><summary><h3>Birds right now</h3></summary><div class="sm" id="dAt">Loading the latest scan…</div><ul id="dBirds"></ul></details>
-<details class="card fold" data-k="Boats"><summary><h3>Boats</h3></summary><div class="sm" id="bAt">Loading boat tracking…</div><ul id="dBoats"></ul></details>
+<details class="card fold wide" data-k="Boats"><summary><h3>Boats <span class="sm" id="aisAt">party, charter and fishing boats</span></h3></summary>
+<div id="aisSum" class="sm"></div><div id="aisClu"></div>
+<div class="aiswrap"><div><div class="bar" id="aisCtl"><button class="btn" type="button" id="aisIn" aria-label="Zoom in">+</button><button class="btn" type="button" id="aisOut" aria-label="Zoom out">−</button><button class="btn" type="button" id="aisAll">All</button><button class="btn" type="button" id="aisN">North</button><button class="btn" type="button" id="aisC">Central</button><button class="btn" type="button" id="aisS">South</button><span class="sm">Drag to move, pinch to zoom, tap a boat</span></div><div id="aisMap"></div><div id="aisInfo" class="clu" hidden></div></div>
+<details id="aisDet"><summary>All tracked boats</summary><div id="aisList"></div></details></div></details>
 <details class="card fold" data-k="Fishingreports"><summary><h3>Fishing reports</h3></summary><div class="sm" id="rAt">Loading reports…</div><ul id="dRep"></ul></details>
 <details class="card fold" data-k="Conditions"><summary><h3>Conditions</h3></summary><div class="sm">NOAA wind and water, and the next tide</div><ul id="dCond"></ul></details></div>
 <details class="log" id="logBox" open><summary>Scan log <span class="sm" id="logAt"></span></summary><ol id="log"><li class="sm">Loading the scan log…</li></ol></details>
@@ -93,14 +110,7 @@ function loadFeed(){Promise.all([fetch('https://raw.githubusercontent.com/eddiem
     li.appendChild(el('div',null,String(x.text||'').slice(0,220)));if(typeof x.url==='string'&&x.url.indexOf('https://')===0){const a=el('a',null,'Open post');a.href=x.url;a.target='_blank';a.rel='noopener';li.appendChild(a)}ru.appendChild(li)})})}
 function paintBadge(box){const id=box.dataset.cam,v=FEED&&FEED.scores[id];const view=box.querySelector('.view');let b=view.querySelector('.badge');if(!v||typeof v.s!=='number'){if(b)b.remove();return}
   if(!b){b=el('span','badge');view.appendChild(b)}b.className='badge '+cls(v.s);b.textContent='Birds '+v.s+'/10'}
-function loadBoats(){fetch('https://raw.githubusercontent.com/eddiemo0915/Striper-watch/data/ais.json?t='+Math.floor(Date.now()/120000)).then(r=>r.ok?r.json():null).then(d=>{if(!d)return;
-  const c=d.counts||{};document.getElementById('bAt').textContent='Updated '+fmtT(d.at)+' · '+(c.atSea!=null?c.atSea+' fishing boats at sea':'')+(d.status&&d.status!=='listening'?' · '+d.status:'');
-  const ul=document.getElementById('dBoats');ul.textContent='';const cl=Array.isArray(d.clusters)?d.clusters:[];
-  cl.slice(0,5).forEach(k=>{const li=el('li');li.appendChild(el('span','sc '+(k.striper?'hi':'md'),String(k.n)));li.appendChild(el('b',null,'boats sitting together'+(k.near?' near '+k.near:'')));
-    li.appendChild(el('div','sm',[k.off!=null?k.off+' nm off the beach':'',k.party?k.party+' party boats':'',Array.isArray(k.names)?k.names.slice(0,4).join(', '):''].filter(Boolean).join(' · ')));ul.appendChild(li)});
-  const v=(Array.isArray(d.vessels)?d.vessels:[]).filter(x=>x.k==='party'||x.k==='charter').slice(0,10);
-  v.forEach(x=>{const li=el('li');li.appendChild(el('b',null,String(x.n||'Unnamed')+' '));li.appendChild(el('span','sm',[x.k,x.st==='sit'?'sitting still':(x.dir?'heading '+x.dir:''),x.near?'near '+x.near:'',x.off!=null?x.off+' nm off':''].filter(Boolean).join(' · ')));ul.appendChild(li)});
-  if(!cl.length&&!v.length)ul.appendChild(el('li','sm','No party or charter boats out right now.'))}).catch(()=>{})}
+function loadBoats(){fetch('https://raw.githubusercontent.com/eddiemo0915/Striper-watch/data/ais.json?t='+Math.floor(Date.now()/120000)).then(r=>r.ok?r.json():null).then(d=>{if(d&&window.setAis)window.setAis(d)}).catch(()=>{})}
 const ST=[['Sandy Hook NJ','8531680'],['Atlantic City NJ','8534720'],['Cape May NJ','8536110'],['Lewes DE','8557380'],['Ocean City Inlet MD','8570283'],['Annapolis MD','8575512'],['Bay Bridge-Tunnel VA','8638863']];
 const NOAA='https://api.tidesandcurrents.noaa.gov/api/prod/datagetter?units=english&time_zone=lst_ldt&format=json&application=striperwatch&station=';
 function loadCond(){const ul=document.getElementById('dCond');ul.textContent='';const ymd=new Date().toLocaleDateString('en-CA',{timeZone:'America/New_York'}).replace(/-/g,'');
@@ -112,6 +122,64 @@ function loadCond(){const ul=document.getElementById('dCond');ul.textContent='';
       const now=new Date().toLocaleString('sv-SE',{timeZone:'America/New_York'}).slice(0,16);const nx=p&&Array.isArray(p.predictions)?p.predictions.find(x=>x.t>now):null;
       if(nx)parts.push((nx.type==='H'?'High':'Low')+' tide '+new Date(nx.t.replace(' ','T')).toLocaleTimeString('en-US',{hour:'numeric',minute:'2-digit'}));
       d.textContent=parts.join(' · ')||'No data from this station right now'})})}
+(function(){
+const $=id=>document.getElementById(id);
+function el(tag,attrs,kids){const e=document.createElement(tag);if(attrs)for(const k in attrs){if(k==='text')e.textContent=attrs[k];else if(k==='cls')e.className=attrs[k];else e.setAttribute(k,attrs[k])}(kids||[]).forEach(c=>c&&e.appendChild(typeof c==='string'?document.createTextNode(c):c));return e}
+const tm=t=>new Date(t).toLocaleTimeString('en-US',{timeZone:'America/New_York',hour:'numeric',minute:'2-digit'});
+const jumpCam=id=>goCam(id);
+let AIS=null,AV={x:0,y:0,w:300,h:500},ASEL=null;
+function avClamp(){AV.w=Math.max(12,Math.min(300,AV.w));AV.h=AV.w*500/300;AV.x=Math.max(0,Math.min(300-AV.w,AV.x));AV.y=Math.max(0,Math.min(500-AV.h,AV.y))}
+function avZoom(f,cx,cy){const nw=Math.max(12,Math.min(300,AV.w*f)),k=nw/AV.w;if(cx==null){cx=AV.x+AV.w/2;cy=AV.y+AV.h/2}AV.x=cx-(cx-AV.x)*k;AV.y=cy-(cy-AV.y)*k;AV.w=nw;avClamp();renderAis()}
+const AC=[[40.478,-74.0,'Sandy Hook'],[40.36,-73.972],[40.30,-73.977,'Long Branch'],[40.22,-73.998],[40.18,-74.008,'Belmar'],[40.10,-74.03,'Manasquan'],[40.05,-74.045],[39.94,-74.07,'Seaside'],[39.85,-74.085],[39.76,-74.095,'Barnegat Lt'],[39.65,-74.165],[39.56,-74.225,'Beach Haven'],[39.45,-74.32],[39.355,-74.41,'Atlantic City'],[39.31,-74.5],[39.27,-74.57,'Ocean City'],[39.15,-74.69,'Sea Isle'],[39.05,-74.755],[38.98,-74.81,'Wildwood'],[38.93,-74.91,'Cape May']];
+function svgEl(t,a,txt){const e=document.createElementNS('http://www.w3.org/2000/svg',t);for(const k in a)e.setAttribute(k,a[k]);if(txt!=null)e.textContent=txt;return e}
+function aisKind(k){return k==='party'?'Party boat':k==='charter'?'Charter or passenger':k==='fishing'?'Fishing boat':k==='pleasure'?'Private boat':'Small boat'}
+function aisState(v){return v.st==='sit'?'sitting':v.st==='move'?'moving '+(v.dir||'')+(typeof v.sog==='number'?' at '+Math.round(v.sog)+' kn':''):v.st==='in'?'in port':'speed unknown'}
+function aisWhere(v){return v.z==='bay'?'in Raritan Bay':v.z==='ocean'?(v.off>0?v.off+' mi off ':'off ')+String(v.near||'').slice(0,30):'at '+String(v.near||'').slice(0,30)}
+function renderAis(){
+  const sum=$('aisSum'),clu=$('aisClu'),map=$('aisMap'),list=$('aisList');if(!sum)return;sum.textContent='';clu.textContent='';map.textContent='';list.textContent='';
+  const ok=AIS&&typeof AIS.at==='string'&&!isNaN(Date.parse(AIS.at)),age=ok?Math.round((Date.now()-Date.parse(AIS.at))/60000):null;
+  if(!ok){sum.textContent='Boat tracking is not switched on yet. Once it is, party boats, charters and fishing boats show here with where they are sitting or heading.';$('aisDet').hidden=true;return}
+  $('aisDet').hidden=false;$('aisAt').textContent='as of '+tm(Date.parse(AIS.at));
+  const c=AIS.counts||{},V=(Array.isArray(AIS.vessels)?AIS.vessels:[]).filter(v=>v&&typeof v.lat==='number'&&typeof v.lon==='number'),C=Array.isArray(AIS.clusters)?AIS.clusters:[];
+  const bits=[(c.atSea||0)+' boats on the water ('+(c.party||0)+' party, '+(c.charter||0)+' charter), '+(c.sitting||0)+' sitting, '+(c.moving||0)+' moving, '+(c.inPort||0)+' in port.'];
+  if(AIS.fleet&&AIS.fleet.note)bits.push('Fleet: '+String(AIS.fleet.note).slice(0,60)+'.');
+  if(age>20)bits.push('This is '+(age<90?age+' minutes':Math.round(age/60)+' hours')+' old; tracking runs 4 AM to 6 PM.');
+  if(!C.length)bits.push('No boats gathering right now.');
+  sum.textContent=bits.join(' ');
+  C.slice(0,6).forEach(g=>{const hot=!!g.striper;
+    clu.appendChild(el('div',{cls:'clu'+(hot?' hot':'')},[el('strong',{text:(g.n||0)+' boats gathered '+aisWhere(g)+(g.party?' ('+g.party+' party or charter)':'')}),
+      el('div',{cls:'sm',text:(hot?'Close to the beach, likely on stripers. ':'Farther out, more likely bottom fishing. ')+(Array.isArray(g.names)&&g.names.length?'Includes '+g.names.map(x=>String(x).slice(0,24)).join(', ')+'.':'')})]))});
+  const W=300,H=500,X=lon=>(lon+75.2)/1.6*W,Y=lat=>(40.62-lat)/1.77*H,z=AV.w/300,svg=svgEl('svg',{viewBox:AV.x+' '+AV.y+' '+AV.w+' '+AV.h,role:'img','aria-label':'Map of tracked boats off the New Jersey shore'});
+  svg.appendChild(svgEl('polygon',{points:'0,0 '+X(-74.27)+',0 '+X(-74.27)+','+Y(40.50)+' '+X(-74.02)+','+Y(40.43)+' '+AC.map(p=>X(p[1]).toFixed(1)+','+Y(p[0]).toFixed(1)).join(' ')+' 0,'+H,fill:'var(--off-bg)',stroke:'var(--line)','stroke-width':z}));
+  for(let m=1;m<=3;m+=2)svg.appendChild(svgEl('polyline',{points:AC.map(p=>(X(p[1]+m/60/Math.cos(p[0]*Math.PI/180))).toFixed(1)+','+Y(p[0]).toFixed(1)).join(' '),fill:'none',stroke:'var(--line)','stroke-width':z*.7,'stroke-dasharray':(3*z)+' '+(3*z)}));
+  AC.forEach(p=>{if(p[2]||z<.5)svg.appendChild(svgEl('text',{x:X(p[1])-6*z,y:Y(p[0])+3*z,'text-anchor':'end','font-size':9*z},p[2]||'')) });
+  C.forEach(g=>{const r=svgEl('circle',{cx:X(g.lon),cy:Y(g.lat),r:11*z,fill:'transparent',stroke:g.striper?'var(--alert)':'var(--warn)','stroke-width':2*z,class:'boat'});r.addEventListener('click',()=>{ASEL={c:g.id};renderAis()});svg.appendChild(r)});
+  V.filter(v=>v.z!=='port'&&v.z!=='inside'||z<.45).forEach(v=>{const col=v.k==='party'?'var(--alert)':v.k==='charter'?'var(--warn)':'var(--accent)',x=X(v.lon),y=Y(v.lat),sel=ASEL&&ASEL.m===v.m;
+    if(v.st==='move'&&typeof v.cog==='number'){const r=v.cog*Math.PI/180;svg.appendChild(svgEl('line',{x1:x,y1:y,x2:x+Math.sin(r)*9*z,y2:y-Math.cos(r)*9*z,stroke:col,'stroke-width':1.5*z}))}
+    svg.appendChild(svgEl('circle',{cx:x,cy:y,r:(v.k==='party'?4:3)*z,fill:col,'fill-opacity':v.st==='sit'?'1':'.55',stroke:sel?'var(--ink)':'none','stroke-width':1.5*z}));
+    const hit=svgEl('circle',{cx:x,cy:y,r:9*z,fill:'transparent',class:'boat'});hit.appendChild(svgEl('title',{},(v.n||aisKind(v.k))+', '+aisState(v)));hit.addEventListener('click',()=>{ASEL={m:v.m};renderAis()});svg.appendChild(hit);
+    if(z<.35&&v.n)svg.appendChild(svgEl('text',{x:x+6*z,y:y+3*z,'font-size':8*z},String(v.n).slice(0,22)))});
+  // drag to pan, pinch or wheel to zoom
+  const pts=new Map();let moved=0,pd=0;const toMap=e=>{const r=svg.getBoundingClientRect();return [AV.x+(e.clientX-r.left)/r.width*AV.w,AV.y+(e.clientY-r.top)/r.height*AV.h,r]};
+  svg.addEventListener('pointerdown',e=>{pts.set(e.pointerId,[e.clientX,e.clientY]);moved=0;if(pts.size===2){const a=[...pts.values()];pd=Math.hypot(a[0][0]-a[1][0],a[0][1]-a[1][1])}});
+  svg.addEventListener('pointermove',e=>{if(!pts.has(e.pointerId))return;const o=pts.get(e.pointerId),r=svg.getBoundingClientRect();
+    if(pts.size===1){const dx=e.clientX-o[0],dy=e.clientY-o[1];moved+=Math.abs(dx)+Math.abs(dy);if(moved>6){try{svg.setPointerCapture(e.pointerId)}catch(_){}AV.x-=dx/r.width*AV.w;AV.y-=dy/r.height*AV.h;avClamp();svg.setAttribute('viewBox',AV.x+' '+AV.y+' '+AV.w+' '+AV.h)}pts.set(e.pointerId,[e.clientX,e.clientY])}
+    else if(pts.size===2){pts.set(e.pointerId,[e.clientX,e.clientY]);const a=[...pts.values()],d=Math.hypot(a[0][0]-a[1][0],a[0][1]-a[1][1]);if(pd>0&&d>0){const cx=AV.x+((a[0][0]+a[1][0])/2-r.left)/r.width*AV.w,cy=AV.y+((a[0][1]+a[1][1])/2-r.top)/r.height*AV.h,nw=Math.max(12,Math.min(300,AV.w*pd/d)),k=nw/AV.w;AV.x=cx-(cx-AV.x)*k;AV.y=cy-(cy-AV.y)*k;AV.w=nw;avClamp();svg.setAttribute('viewBox',AV.x+' '+AV.y+' '+AV.w+' '+AV.h);moved=99}pd=d}});
+  const up=e=>{const had=pts.size;pts.delete(e.pointerId);if(had===2||moved>6)renderAis()};svg.addEventListener('pointerup',up);svg.addEventListener('pointercancel',up);
+  svg.addEventListener('wheel',e=>{e.preventDefault();const m=toMap(e);avZoom(e.deltaY>0?1.25:.8,m[0],m[1])},{passive:false});
+  map.appendChild(svg);
+  const info=$('aisInfo');info.textContent='';info.hidden=true;
+  if(ASEL){const v=ASEL.m&&V.find(v=>v.m===ASEL.m),g=ASEL.c&&C.find(g=>g.id===ASEL.c);
+    if(v){info.hidden=false;const cam=CAMS.find(c=>c.town&&v.near&&String(v.near).toLowerCase().indexOf(String(c.town).toLowerCase().split(' ')[0])===0);
+      info.appendChild(el('strong',{text:String(v.n||'Unnamed boat').slice(0,40)}));info.appendChild(el('div',{cls:'sm',text:aisKind(v.k)+(v.len?', about '+Math.round(v.len*3.28)+' ft':'')+' · '+aisState(v)+' · '+aisWhere(v)+' · seen '+(v.age||0)+' min ago'}));
+      if(cam&&v.z!=='port'){const b=el('button',{cls:'chip water',type:'button',text:'Nearest cam: '+cam.name});b.onclick=()=>jumpCam(cam.id);info.appendChild(el('div',{cls:'row'},[b]))}}
+    else if(g){info.hidden=false;info.appendChild(el('strong',{text:(g.n||0)+' boats gathered '+aisWhere(g)}));info.appendChild(el('div',{cls:'sm',text:(g.striper?'Close to the beach, likely on stripers. ':'Farther out, more likely bottom fishing. ')+(Array.isArray(g.names)&&g.names.length?g.names.map(x=>String(x).slice(0,24)).join(', '):'')}))}}map.appendChild(el('div',{cls:'sm',text:'Orange: party boats. Yellow: charters. Blue: other fishing and small boats. A tail shows heading; rings mark gatherings. Dashed lines are 1 and 3 miles off the beach.'}));
+  V.slice(0,80).forEach(v=>list.appendChild(el('div',null,[el('b',{text:String(v.n||'Unnamed boat').slice(0,30)}),' · '+aisKind(v.k)+' · '+aisState(v)+' · '+aisWhere(v)+(v.age>5?' · '+v.age+' min ago':'')])));
+  if(!V.length)list.appendChild(el('div',{text:'No boats in range right now.'}));
+}
+$('aisIn').onclick=()=>avZoom(.6);$('aisOut').onclick=()=>avZoom(1/.6);[['aisAll',0,0,300],['aisN',169,0,131],['aisC',131,147,131],['aisS',45,282,131]].forEach(a=>{$(a[0]).onclick=()=>{AV={x:a[1],y:a[2],w:a[3],h:a[3]*500/300};renderAis()}});
+window.setAis=d=>{AIS=d;renderAis()};
+})();
 loadFeed();loadBoats();loadCond();setInterval(()=>{if(!document.hidden){loadFeed();loadBoats()}},120000);setInterval(()=>{if(!document.hidden)loadCond()},900000);
 document.querySelectorAll('details.fold,#logBox').forEach(d=>{const k='wC_'+(d.dataset.k||d.id);d.open=get(k,'1')==='1';d.addEventListener('toggle',()=>set(k,d.open?'1':'0'))});
 render();
