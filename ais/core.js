@@ -4,11 +4,11 @@ const BBOX = [[38.85, -75.15], [40.62, -73.40]];
 // Known NJ party (head) boats and well known charter names; matched on the AIS ship name.
 const PARTY = /\b(GOLDEN EAGLE|MISS BELMAR|ROYAL MISS BELMAR|BIG MOHAWK|OCEAN EXPLORER|JAMAICA|QUEEN MARY|DAUNTLESS|NORMA[ -]?K|GAMBLER|PARAMOUNT|CAPT(AIN)? ?CAL|SEA HUNTER|FISHERMEN|ATLANTIC STAR|MISS BARNEGAT LIGHT|CAROLYN ANN|DORIS MAE|STARFISH|SUZIE GIRL|SKYLARKER|ELAINE B|CAPT(AIN)? ROBBINS|PORGY|MISS CHRIS|CAPE MAY LADY|SEA STAR|DUKE O ?FLUKE|NORTH STAR|BINGO|MI[- ]?JO|SEA TIGER|ANGLER|PRIDE OF BELMAR|TEAL|PURPLE JET|HYPER STRIPER|CAPT(AIN)? JOHN|SEA FOX|TWIN LIGHTS|LADY FLASH|MIMI|SUPER CHIC|VOYAGER|HIGH ROLLER|OSPREY|ROYAL FLUSH|CANYON CLIPPER|MISS AVALON|STARLIGHT FLEET|ATLANTIC CAT|ADVENTURER|JERSEY GIRL|FIN[- ]?TASTIC|LADY CHRIS|RIPTIDE|BOUNTY HUNTER|ISLAND GIRL|HEAVY METAL|TUNA[- ]?TIC|CAPT(AIN)? COLLET|RAZZLE DAZZLE|MISS OCEAN CITY|NAUTI[- ]?GAL)\b/;
 // Ferries, tour and commuter boats that report as passenger vessels but are not fishing.
-const NOTFISH = /SEASTREAK|SEA STREAK|FERRY|NY WATERWAY|CAPE HENLOPEN|DELAWARE|NEW JERSEY|TWIN CAPES|CAPE MAY$|WHALE|DOLPHIN|SPIRIT OF|CIRCLE LINE|WATER TAXI|PILOT|TOW ?BOAT|SEA TOW|USCG|COAST GUARD|POLICE|DREDGE/;
+const NOTFISH = /SEASTREAK|SEA STREAK|NAVESINK QUEEN|FERRY|NY WATERWAY|CAPE HENLOPEN|DELAWARE|NEW JERSEY|TWIN CAPES|CAPE MAY$|WHALE|DOLPHIN|SPIRIT OF|CIRCLE LINE|WATER TAXI|PILOT|TOW ?BOAT|SEA TOW|USCG|COAST GUARD|POLICE|DREDGE/;
 // Ocean beach line, north to south: [lat, lon of the beach, town].
 const COAST = [[40.478, -74.000, 'Sandy Hook'], [40.36, -73.972, 'Sea Bright'], [40.30, -73.977, 'Long Branch'], [40.22, -73.998, 'Asbury Park'], [40.18, -74.008, 'Belmar'], [40.10, -74.030, 'Manasquan'], [40.05, -74.045, 'Bay Head'], [39.94, -74.070, 'Seaside'], [39.85, -74.085, 'Island Beach'], [39.76, -74.095, 'Barnegat Light'], [39.65, -74.165, 'Ship Bottom'], [39.56, -74.225, 'Beach Haven'], [39.45, -74.320, 'Brigantine'], [39.355, -74.410, 'Atlantic City'], [39.31, -74.500, 'Margate'], [39.27, -74.570, 'Ocean City'], [39.15, -74.690, 'Sea Isle'], [39.05, -74.755, 'Stone Harbor'], [38.98, -74.810, 'Wildwood'], [38.93, -74.910, 'Cape May']];
 // Harbors and inlets: a slow boat this close is docked or idling in, not fishing.
-const PORTS = [[40.418, -74.035, 'Atlantic Highlands'], [40.397, -73.983, 'Highlands'], [40.445, -74.13, 'Keyport'], [40.455, -74.25, 'Perth Amboy'], [40.185, -74.02, 'Belmar marina'], [40.103, -74.045, 'Brielle'], [40.095, -74.06, 'Point Pleasant'], [39.762, -74.11, 'Barnegat Light'], [39.38, -74.42, 'Atlantic City marina'], [39.33, -74.51, 'Margate'], [39.285, -74.58, 'Ocean City bay'], [39.155, -74.70, 'Sea Isle bay'], [38.985, -74.83, 'Wildwood'], [38.95, -74.90, 'Cape May harbor']];
+const PORTS = [[40.418, -74.035, 'Atlantic Highlands'], [40.397, -73.983, 'Highlands'], [40.445, -74.13, 'Keyport'], [40.433, -74.081, 'Belford'], [40.54, -74.135, 'Great Kills NY'], [40.583, -73.94, 'Sheepshead Bay NY'], [40.60, -73.73, 'Long Island NY'], [40.335, -73.98, 'Shrewsbury River'], [40.33, -74.015, 'Navesink River'], [40.455, -74.25, 'Perth Amboy'], [40.185, -74.02, 'Belmar marina'], [40.103, -74.045, 'Brielle'], [40.095, -74.06, 'Point Pleasant'], [39.762, -74.11, 'Barnegat Light'], [39.38, -74.42, 'Atlantic City marina'], [39.33, -74.51, 'Margate'], [39.285, -74.58, 'Ocean City bay'], [39.155, -74.70, 'Sea Isle bay'], [38.985, -74.83, 'Wildwood'], [38.95, -74.90, 'Cape May harbor']];
 const NM = 1852;
 function dist(a, b, c, d) { const R = 6371000, r = Math.PI / 180, x = (d - b) * r * Math.cos((a + c) / 2 * r), y = (c - a) * r; return Math.sqrt(x * x + y * y) * R / NM; }
 function beach(lat) { // beach longitude and nearest town at this latitude
@@ -20,6 +20,7 @@ function place(lat, lon) {
   for (const p of PORTS) if (dist(lat, lon, p[0], p[1]) < 0.6) return { zone: 'port', near: p[2], off: 0 };
   if (lat > 40.40 && lat < 40.56 && lon < -74.0 && lon > -74.27) return { zone: 'bay', near: 'Raritan Bay', off: 0 };
   const b = beach(lat), off = (lon - b.lon) * 60 * Math.cos(lat * Math.PI / 180); // nautical miles east of the beach
+  if (lat > 40.50 && lon > -73.99) return { zone: 'ocean', near: 'Rockaway NY', off: Math.max(0, +((40.57 - lat) * 60).toFixed(1)) };
   if (lat > 40.478 && lon > -74.0) return { zone: 'ocean', near: 'Sandy Hook', off: Math.max(0, +off.toFixed(1)) };
   if (off < 0.05) return { zone: 'inside', near: b.town, off: 0 };
   return { zone: 'ocean', near: b.town, off: +off.toFixed(1) };
@@ -28,7 +29,7 @@ function kindOf(v) {
   const n = (v.name || '').toUpperCase().trim(), t = v.type || 0, len = v.len || 0;
   if (n && NOTFISH.test(n)) return null;
   if (n && PARTY.test(n)) return 'party';
-  if (t >= 60 && t <= 69) return len && len > 50 ? null : 'charter';
+  if (t >= 60 && t <= 69) return len && len > 40 ? null : 'charter';
   if (t === 30) return 'fishing';
   if (t === 37) return 'pleasure';
   if (t === 36 || (t >= 31 && t <= 35) || (t >= 40 && t <= 59) || t >= 70) return null;
@@ -54,6 +55,19 @@ class Tracker {
       const now = Date.now(); v.lat = lat; v.lon = lon; v.sog = typeof body.Sog === 'number' && body.Sog < 102 ? body.Sog : null; v.cog = typeof body.Cog === 'number' && body.Cog < 360 ? body.Cog : null; v.at = now;
       const last = v.tr[v.tr.length - 1]; if (!last || now - last[2] > 120000) { v.tr.push([+lat.toFixed(4), +lon.toFixed(4), now]); if (v.tr.length > 10) v.tr.shift(); }
     }
+  }
+  // One GeoJSON feature from the Open Waters AIS snapshot (https://ais.openwaters.io/v1/vessels).
+  feedOW(f) {
+    const p = f && f.properties, g = f && f.geometry && f.geometry.coordinates; if (!p || !g || !p.mmsi) return; this.msgs++;
+    const id = String(p.mmsi), t = Date.parse(p.seen); if (isNaN(t)) return;
+    const s = this.stat[id] || (this.stat[id] = {});
+    if (String(p.name || '').trim()) s.n = String(p.name).trim(); if (p.type) s.t = p.type; if (p.length) s.l = p.length;
+    if (/ClassB|StaticDataReport/.test(p.msg_type || '')) s.b = 1;
+    const lon = g[0], lat = g[1]; if (typeof lat !== 'number' || typeof lon !== 'number' || lat < BBOX[0][0] || lat > BBOX[1][0] || lon < BBOX[0][1] || lon > BBOX[1][1]) return;
+    const v = this.v.get(id) || { id, tr: [] }; this.v.set(id, v);
+    if (v.at && v.at >= t) return;
+    v.lat = lat; v.lon = lon; v.sog = typeof p.sog === 'number' && p.sog < 102 ? p.sog : null; v.cog = typeof p.cog === 'number' && p.cog < 360 ? p.cog : null; v.at = t;
+    const last = v.tr[v.tr.length - 1]; if (!last || t - last[2] > 120000) { v.tr.push([+lat.toFixed(4), +lon.toFixed(4), t]); if (v.tr.length > 10) v.tr.shift(); }
   }
   summary(now) {
     now = now || Date.now(); const out = [];
