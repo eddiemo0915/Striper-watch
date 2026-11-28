@@ -8,6 +8,7 @@ permissions:
 concurrency: scanlog
 jobs:
   fold:
+    if: github.repository == 'eddiemo0915/Striper-watch'
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:

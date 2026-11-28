@@ -1,0 +1,13 @@
+{
+  "running": false,
+  "intervalMin": 30,
+  "until": "",
+  "zone": "north",
+  "provider": "anthropic",
+  "model": "",
+  "blitzAt": 7,
+  "pushEveryScan": true,
+  "startHourET": 6,
+  "endHourET": 17,
+  "maxCams": 60
+}

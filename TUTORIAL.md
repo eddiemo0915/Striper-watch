@@ -162,18 +162,23 @@ Example prompts:
 4. After a merge:
    - `index.html` (the public page) goes live on GitHub Pages within a minute or two.
    - Anything in `scanner/` goes live on Eddie's next scan. Each scan runs `scanner/sync.sh`, which copies the latest `main` into his scanner folder, but only if every script compiles and `cams.json` is valid.
-   - `dashboard/striper-watch.html` needs Eddie to ask his Claude to republish the control dashboard.
+   - `dashboard/striper-watch.html` (Eddie's private Claude dashboard) updates itself on his next scan. `sync.sh` sees the approved change, checks that its scripts parse, and the scanner republishes the dashboard. Nobody has to ask.
 
-**Note for Eddie when reviewing:** `scanner/RUN.md` and the scripts are instructions your own Claude follows with access to your alert topic and API keys. Read changes to them carefully before approving. Never approve anything that sends keys, topics or private settings anywhere, or that changes who gets the alarms.
+**Note for Eddie when reviewing:** approving a PR is what lets it reach your scanner and your Claude dashboard, so the `Main` ruleset must be Active for that approval step to exist. `scanner/RUN.md` and the scripts are instructions your own Claude follows with access to your alert topic and API keys. Read changes to them carefully before approving. Never approve anything that sends keys, topics or private settings anywhere, or that changes who gets the alarms. The same goes for `dashboard/striper-watch.html`, which runs inside your Claude account and can read your dashboard data: look for new `fetch(` calls to unfamiliar sites.
 
-### Running your own scanner (optional)
-The scanner is a Claude Code scheduled task that follows `scanner/RUN.md`. RUN.md points at Eddie's private dashboard, so to run your own copy:
-1. Publish `dashboard/striper-watch.html` as your own Claude Artifact, with the `db`, `user` and `assets` capabilities.
-2. Replace the artifact URL and the `/mnt/project-files/striper-watch` paths in `RUN.md`, `SOCIAL.md` and the scripts with your own.
-3. Copy the files in `scanner/config-example/` to their real names (for example `keys/social.json`) and fill in your own keys. Never commit them.
-4. Create a scheduled task in Claude Code that says "Follow scanner/RUN.md".
+### Running your own scanner and dashboard
+Anyone can run their own Striper Watch with their own AI key (Claude or ChatGPT/OpenAI) and their own phone alerts, at their own cost. **Follow [FRIENDS-SETUP.md](FRIENDS-SETUP.md)**, a step-by-step guide that needs no coding. In short:
+- fork the repo,
+- add your AI key and private ntfy topic as GitHub secrets,
+- enable Actions and Pages,
+- set `myscan/settings.json`.
 
-Changes to the scanner logic, such as scoring rules, capture methods or zones, can be tested on your copy and sent back as a pull request.
+How it works:
+- **`.github/workflows/myscan.yml`** runs `scanner/friendscan.py` every 15 minutes. It runs on forks only and never on Eddie's repo.
+- `friendscan.py gate` reads `myscan/settings.json` (start/stop, interval, area, hours, AI provider and model, blitz score) and decides whether to scan.
+- `friendscan.py scan` runs the same `scan.py` capture, sends each cam's frames to your AI with the scoring rules, writes `feed.json`, `scanlog.json` and `state.json` to your fork's `log` branch, and sends your ntfy and Pushover alerts.
+- The wall (`index.html`) detects whose copy it is from the web address. On a fork it reads that fork's own data and shows a **My scan controls** card with buttons for Change settings, Scan now, and How to set up. Boats fall back to Eddie's public boat feed unless the fork runs its own.
+- Eddie's own scanner is a Claude Code scheduled task that follows `scanner/RUN.md` with his private Claude dashboard. It is separate and unchanged.
 
 ---
 
@@ -188,12 +193,15 @@ scanner/grab.js             headless-browser frame grabber (visitor-style)
 scanner/cams.json           master cam list with capture fields
 scanner/publog.py           writes the public scan log
 scanner/pubfeed.py          publishes scores/notes/reports for the public dashboard
-scanner/sync.sh             pulls approved scanner code from main before each scan
+scanner/sync.sh             pulls approved scanner code from main before each scan, and stages approved dashboard changes
+scanner/friendscan.py       friends' own scanner on GitHub Actions (their AI key, their alerts)
+myscan/settings.json        friends' scan controls (start/stop, interval, area, AI provider)
+FRIENDS-SETUP.md            step-by-step guide to your own copy
 scanner/social.py, SOCIAL.md  social reports step
 scanner/config-example/     templates for private settings
 scanner/capture.js, sheets.sh, snap.py, mapcams.py, SCAN.md, scanner-prompt.txt
                             older NJ-only scanner pieces, kept for reference
 ais/                        boat tracking (GitHub Action)
 tools/scanlog.py            folds relayed log entries and the feed into log/scanlog.json and log/feed.json
-.github/workflows/          ais.yml (boats), scanlog.yml (public log)
+.github/workflows/          ais.yml (boats), scanlog.yml (public log, Eddie's repo only), myscan.yml (friends' scanner, forks only)
 ```

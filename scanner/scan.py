@@ -113,7 +113,7 @@ _PX={**os.environ,"http_proxy":os.environ.get("HTTPS_PROXY",os.environ.get("http
 def hlsgrab(c):  # public HLS stream: 3 frames about 2.5 s apart
     os.makedirs(out+"/live",exist_ok=True)
     pat=out+"/live/"+c["id"]+"_h%d.jpg"
-    try: subprocess.run(["ffmpeg","-y","-loglevel","error","-ca_file","/root/.ccr/ca-bundle.crt","-rw_timeout","20000000","-i",c["hls"],"-vf","fps=0.4","-frames:v","3","-q:v","2",pat],capture_output=True,timeout=55,env=_PX)
+    try: subprocess.run(["ffmpeg","-y","-loglevel","error",*(["-ca_file","/root/.ccr/ca-bundle.crt"] if os.path.exists("/root/.ccr/ca-bundle.crt") else []),"-rw_timeout","20000000","-i",c["hls"],"-vf","fps=0.4","-frames:v","3","-q:v","2",pat],capture_output=True,timeout=55,env=_PX)
     except Exception: pass
     fr=[pat%k for k in (1,2,3) if os.path.exists(pat%k) and os.path.getsize(pat%k)>6000]
     return fr
