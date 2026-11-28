@@ -1,6 +1,6 @@
 // Striper Watch boat tracking: turns AIS messages into a small summary of party, charter and
-// fishing boats off the New Jersey shore, and finds boats gathering in one spot.
-const BBOX = [[38.85, -75.15], [40.62, -73.40]];
+// fishing boats from New Jersey to Virginia Beach, Delaware Bay and the Chesapeake, and finds boats gathering in one spot.
+const BBOX = [[36.50, -77.50], [40.62, -73.40]];
 // Known NJ party (head) boats and well known charter names; matched on the AIS ship name.
 const PARTY = /\b(GOLDEN EAGLE|MISS BELMAR|ROYAL MISS BELMAR|BIG MOHAWK|OCEAN EXPLORER|JAMAICA|QUEEN MARY|DAUNTLESS|NORMA[ -]?K|GAMBLER|PARAMOUNT|CAPT(AIN)? ?CAL|SEA HUNTER|FISHERMEN|ATLANTIC STAR|MISS BARNEGAT LIGHT|CAROLYN ANN|DORIS MAE|STARFISH|SUZIE GIRL|SKYLARKER|ELAINE B|CAPT(AIN)? ROBBINS|PORGY|MISS CHRIS|CAPE MAY LADY|SEA STAR|DUKE O ?FLUKE|NORTH STAR|BINGO|MI[- ]?JO|SEA TIGER|ANGLER|PRIDE OF BELMAR|TEAL|PURPLE JET|HYPER STRIPER|CAPT(AIN)? JOHN|SEA FOX|TWIN LIGHTS|LADY FLASH|MIMI|SUPER CHIC|VOYAGER|HIGH ROLLER|OSPREY|ROYAL FLUSH|CANYON CLIPPER|MISS AVALON|STARLIGHT FLEET|ATLANTIC CAT|ADVENTURER|JERSEY GIRL|FIN[- ]?TASTIC|LADY CHRIS|RIPTIDE|BOUNTY HUNTER|ISLAND GIRL|HEAVY METAL|TUNA[- ]?TIC|CAPT(AIN)? COLLET|RAZZLE DAZZLE|MISS OCEAN CITY|NAUTI[- ]?GAL)\b/;
 // Ferries, tour and commuter boats that report as passenger vessels but are not fishing.
@@ -8,17 +8,29 @@ const NOTFISH = /SEASTREAK|SEA STREAK|NAVESINK QUEEN|FERRY|NY WATERWAY|CAPE HENL
 // Ocean beach line, north to south: [lat, lon of the beach, town].
 const COAST = [[40.478, -74.000, 'Sandy Hook'], [40.36, -73.972, 'Sea Bright'], [40.30, -73.977, 'Long Branch'], [40.22, -73.998, 'Asbury Park'], [40.18, -74.008, 'Belmar'], [40.10, -74.030, 'Manasquan'], [40.05, -74.045, 'Bay Head'], [39.94, -74.070, 'Seaside'], [39.85, -74.085, 'Island Beach'], [39.76, -74.095, 'Barnegat Light'], [39.65, -74.165, 'Ship Bottom'], [39.56, -74.225, 'Beach Haven'], [39.45, -74.320, 'Brigantine'], [39.355, -74.410, 'Atlantic City'], [39.31, -74.500, 'Margate'], [39.27, -74.570, 'Ocean City'], [39.15, -74.690, 'Sea Isle'], [39.05, -74.755, 'Stone Harbor'], [38.98, -74.810, 'Wildwood'], [38.93, -74.910, 'Cape May']];
 // Harbors and inlets: a slow boat this close is docked or idling in, not fishing.
-const PORTS = [[40.418, -74.035, 'Atlantic Highlands'], [40.397, -73.983, 'Highlands'], [40.445, -74.13, 'Keyport'], [40.433, -74.081, 'Belford'], [40.54, -74.135, 'Great Kills NY'], [40.583, -73.94, 'Sheepshead Bay NY'], [40.60, -73.73, 'Long Island NY'], [40.335, -73.98, 'Shrewsbury River'], [40.33, -74.015, 'Navesink River'], [40.455, -74.25, 'Perth Amboy'], [40.185, -74.02, 'Belmar marina'], [40.103, -74.045, 'Brielle'], [40.095, -74.06, 'Point Pleasant'], [39.762, -74.11, 'Barnegat Light'], [39.38, -74.42, 'Atlantic City marina'], [39.33, -74.51, 'Margate'], [39.285, -74.58, 'Ocean City bay'], [39.155, -74.70, 'Sea Isle bay'], [38.985, -74.83, 'Wildwood'], [38.95, -74.90, 'Cape May harbor']];
+const PORTS = [[38.787, -75.16, 'Lewes / Roosevelt Inlet'], [38.61, -75.075, 'Indian River Inlet marina'], [38.335, -75.09, 'Ocean City MD harbor'], [38.32, -75.115, 'West Ocean City'], [37.93, -75.38, 'Chincoteague'], [37.60, -75.69, 'Wachapreague'], [36.83, -75.98, 'Rudee Inlet'], [36.905, -76.09, 'Lynnhaven Inlet'], [38.975, -76.48, 'Annapolis'], [38.975, -76.25, 'Kent Narrows'], [38.325, -76.455, 'Solomons'], [37.98, -75.86, 'Crisfield'], [37.265, -76.02, 'Cape Charles harbor'], [36.955, -76.33, 'Norfolk'], [37.02, -76.34, 'Hampton'], [38.78, -76.555, 'Deale'], [39.14, -76.245, 'Rock Hall'], [39.54, -76.09, 'Havre de Grace'], [39.27, -76.59, 'Baltimore'], [38.785, -76.22, 'St Michaels'], [38.71, -76.535, 'Chesapeake Beach'], [38.93, -74.96, 'Cape May canal'], [40.418, -74.035, 'Atlantic Highlands'], [40.397, -73.983, 'Highlands'], [40.445, -74.13, 'Keyport'], [40.433, -74.081, 'Belford'], [40.54, -74.135, 'Great Kills NY'], [40.583, -73.94, 'Sheepshead Bay NY'], [40.60, -73.73, 'Long Island NY'], [40.335, -73.98, 'Shrewsbury River'], [40.33, -74.015, 'Navesink River'], [40.455, -74.25, 'Perth Amboy'], [40.185, -74.02, 'Belmar marina'], [40.103, -74.045, 'Brielle'], [40.095, -74.06, 'Point Pleasant'], [39.762, -74.11, 'Barnegat Light'], [39.38, -74.42, 'Atlantic City marina'], [39.33, -74.51, 'Margate'], [39.285, -74.58, 'Ocean City bay'], [39.155, -74.70, 'Sea Isle bay'], [38.985, -74.83, 'Wildwood'], [38.95, -74.90, 'Cape May harbor']];
+// Delaware/Maryland/Virginia ocean beach, north to south (used below Cape May).
+const SCOAST = [[38.78, -75.09, 'Cape Henlopen'], [38.72, -75.075, 'Rehoboth'], [38.69, -75.07, 'Dewey'], [38.61, -75.06, 'Indian River Inlet'], [38.54, -75.055, 'Bethany'], [38.46, -75.05, 'Fenwick'], [38.40, -75.06, 'Ocean City MD'], [38.325, -75.085, 'Ocean City Inlet'], [38.10, -75.20, 'Assateague'], [37.90, -75.34, 'Chincoteague'], [37.84, -75.48, 'Wallops'], [37.60, -75.60, 'Wachapreague'], [37.40, -75.72, 'Hog Island'], [37.12, -75.93, 'Fisherman Island'], [36.93, -76.01, 'Cape Henry'], [36.85, -75.97, 'Virginia Beach'], [36.72, -75.92, 'Sandbridge'], [36.55, -75.87, 'False Cape']];
+// Named spots inside Delaware Bay and the Chesapeake, for saying where a bay boat is.
+const BAYS = [[38.86, -75.10, 'Delaware Bay mouth'], [38.91, -75.25, 'Slaughter Beach'], [39.06, -75.35, 'Bowers'], [39.20, -75.25, 'Fortescue'], [39.35, -75.45, 'upper Delaware Bay'], [39.48, -76.05, 'Susquehanna Flats'], [39.25, -76.35, 'Middle River'], [39.14, -76.30, 'Rock Hall'], [39.01, -76.40, 'Bay Bridge'], [38.95, -76.42, 'Annapolis'], [38.85, -76.40, 'Eastern Bay'], [38.75, -76.45, 'Chesapeake Beach'], [38.65, -76.40, 'Tilghman'], [38.50, -76.38, 'Cove Point'], [38.35, -76.40, 'Solomons'], [38.20, -76.25, 'Point No Point'], [38.03, -76.25, 'Point Lookout'], [38.00, -76.00, 'Tangier Sound'], [37.85, -76.12, 'Smith Point'], [37.60, -76.15, 'Windmill Point'], [37.40, -76.10, 'Wolf Trap'], [37.20, -76.10, 'Cape Charles'], [37.05, -76.10, 'Bay Bridge-Tunnel'], [36.98, -76.28, 'Hampton Roads']];
 const NM = 1852;
 function dist(a, b, c, d) { const R = 6371000, r = Math.PI / 180, x = (d - b) * r * Math.cos((a + c) / 2 * r), y = (c - a) * r; return Math.sqrt(x * x + y * y) * R / NM; }
-function beach(lat) { // beach longitude and nearest town at this latitude
-  if (lat >= COAST[0][0]) return { lon: COAST[0][1], town: COAST[0][2] };
-  for (let i = 0; i < COAST.length - 1; i++) { const a = COAST[i], b = COAST[i + 1]; if (lat <= a[0] && lat >= b[0]) { const f = (a[0] - lat) / (a[0] - b[0]); return { lon: a[1] + f * (b[1] - a[1]), town: f < 0.5 ? a[2] : b[2] }; } }
-  const z = COAST[COAST.length - 1]; return { lon: z[1], town: z[2] };
+function beach(lat, south) { // beach longitude and nearest town at this latitude
+  const COAST_ = south ? SCOAST : COAST; if (lat >= COAST_[0][0]) return { lon: COAST_[0][1], town: COAST_[0][2] };
+  for (let i = 0; i < COAST_.length - 1; i++) { const a = COAST_[i], b = COAST_[i + 1]; if (lat <= a[0] && lat >= b[0]) { const f = (a[0] - lat) / (a[0] - b[0]); return { lon: a[1] + f * (b[1] - a[1]), town: f < 0.5 ? a[2] : b[2] }; } }
+  const z = COAST_[COAST_.length - 1]; return { lon: z[1], town: z[2] };
 }
 function place(lat, lon) {
   for (const p of PORTS) if (dist(lat, lon, p[0], p[1]) < 0.6) return { zone: 'port', near: p[2], off: 0 };
   if (lat > 40.40 && lat < 40.56 && lon < -74.0 && lon > -74.27) return { zone: 'bay', near: 'Raritan Bay', off: 0 };
+  // Chesapeake (west of the Delmarva spine, or inside the bay mouth) and Delaware Bay
+  const chesEdge = lat < 37.0 ? -76.0 : lat < 37.95 ? -75.80 : lat < 38.85 ? -75.55 : -75.75;
+  const inChes = lat > 36.9 && lon < chesEdge && !(lat < 37.0 && lon > -76.02);
+  const inDel = lat > 38.80 && lat < 39.6 && lon < -74.93 && lon > -75.75 && !(lat < 38.93 && lon > -75.02 && lat > 38.90) && (lat > 38.86 || lon < -75.0);
+  if (inChes || inDel) { let best = null, bd = 1e9; for (const p of BAYS) { if (inDel !== (p[1] > -75.6)) continue; const d = dist(lat, lon, p[0], p[1]); if (d < bd) { bd = d; best = p; } } return { zone: 'bay', near: best ? best[2] : (inDel ? 'Delaware Bay' : 'Chesapeake Bay'), off: 0 }; }
+  if (lat < 38.93) { const b2 = beach(lat, true), off2 = (lon - b2.lon) * 60 * Math.cos(lat * Math.PI / 180);
+    if (off2 < 0.05) return { zone: 'inside', near: b2.town, off: 0 };
+    return { zone: 'ocean', near: b2.town, off: +off2.toFixed(1) }; }
   const b = beach(lat), off = (lon - b.lon) * 60 * Math.cos(lat * Math.PI / 180); // nautical miles east of the beach
   if (lat > 40.50 && lon > -73.99) return { zone: 'ocean', near: 'Rockaway NY', off: Math.max(0, +((40.57 - lat) * 60).toFixed(1)) };
   if (lat > 40.478 && lon > -74.0) return { zone: 'ocean', near: 'Sandy Hook', off: Math.max(0, +off.toFixed(1)) };
@@ -93,7 +105,7 @@ class Tracker {
     const sea = out.filter(o => o.z === 'ocean' || o.z === 'bay');
     return { at: new Date(now).toISOString(), msgs: this.msgs, counts: { tracked: out.length, atSea: sea.length, party: sea.filter(o => o.k === 'party').length, charter: sea.filter(o => o.k === 'charter').length, sitting: sea.filter(o => o.st === 'sit').length, moving: sea.filter(o => o.st === 'move').length, inPort: out.length - sea.length },
       fleet: { north: nb, south: sb, note: mv.length >= 3 && Math.max(nb, sb) >= 3 && Math.max(nb, sb) >= 2 * Math.min(nb, sb) ? Math.max(nb, sb) + ' boats running ' + (nb > sb ? 'north' : 'south') : null },
-      clusters, vessels: out.slice(0, 160) };
+      clusters, vessels: out.slice(0, 300) };
   }
 }
 module.exports = { Tracker, BBOX, place, dist, kindOf };
